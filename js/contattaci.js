@@ -46,6 +46,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   /* === Tema === */
   const prefersDark = window.matchMedia('(prefers-color-scheme: dark)');
+  const readTheme = () => {
+    try { return localStorage.getItem('theme'); } catch (_) { return null; }
+  };
   const applyTheme = (mode) => {
     const isDark = mode === 'dark';
     body.classList.toggle('dark-mode', isDark);
@@ -55,14 +58,13 @@ document.addEventListener('DOMContentLoaded', () => {
       moonIcon.style.display = isDark ? 'block' : 'none';
     }
   };
-  let savedTheme = localStorage.getItem('theme');
-  applyTheme(savedTheme ?? (prefersDark.matches ? 'dark' : 'light'));
+  applyTheme(readTheme() ?? (prefersDark.matches ? 'dark' : 'light'));
   prefersDark.addEventListener('change', (e) => {
-    if (!localStorage.getItem('theme')) applyTheme(e.matches ? 'dark' : 'light');
+    if (!readTheme()) applyTheme(e.matches ? 'dark' : 'light');
   });
   themeToggle?.addEventListener('click', () => {
     const newTheme = body.classList.contains('dark-mode') ? 'light' : 'dark';
-    localStorage.setItem('theme', newTheme);
+    try { localStorage.setItem('theme', newTheme); } catch (_) {}
     applyTheme(newTheme);
   });
 
@@ -120,10 +122,19 @@ document.addEventListener('DOMContentLoaded', () => {
     field.setAttribute('aria-invalid', error ? 'true' : 'false');
   };
 
-  nameInput?.addEventListener('blur',   () => validateField(nameInput,   nameErrEl,    (v) => !v ? 'Il nome è obbligatorio.' : ''));
-  emailInput?.addEventListener('blur',  () => validateField(emailInput,  emailErrEl,   (v) => !v || !emailRegex.test(v) ? 'Inserisci una email valida.' : ''));
-  phoneInput?.addEventListener('blur',  () => validateField(phoneInput,  phoneErrEl,   (v) => v && !phoneRegex.test(v) ? 'Inserisci un numero valido.' : ''));
-  messageInput?.addEventListener('blur',() => validateField(messageInput,messageErrEl, (v) => !v ? 'Il messaggio è obbligatorio.' : ''));
+  const watchTextField = (field, errorSpan, validator) => {
+    const update = () => validateField(field, errorSpan, validator);
+    field?.addEventListener('blur', update);
+    field?.addEventListener('input', () => {
+      // Clear a corrected error before a later click moves focus to the next control.
+      if (field.getAttribute('aria-invalid') === 'true') update();
+    });
+  };
+
+  watchTextField(nameInput, nameErrEl, (value) => !value ? 'Il nome è obbligatorio.' : '');
+  watchTextField(emailInput, emailErrEl, (value) => !value || !emailRegex.test(value) ? 'Inserisci una email valida.' : '');
+  watchTextField(phoneInput, phoneErrEl, (value) => value && !phoneRegex.test(value) ? 'Inserisci un numero valido.' : '');
+  watchTextField(messageInput, messageErrEl, (value) => !value ? 'Il messaggio è obbligatorio.' : '');
 
   const validateContactForm = () => {
     let valid = true;
