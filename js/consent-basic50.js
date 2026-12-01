@@ -58,6 +58,9 @@
   });
 
   function clearCategoryCookies(category) {
+    if (category === 'ads' && window.location.hostname === 'solvex-ai3d.com') {
+      try { window.localStorage.removeItem('_gcl_ls'); } catch (_) {}
+    }
     try {
     const pattern = category === 'analytics' ? /^_ga(?:_|$)|^_gid$|^_gat(?:_|$)/ : /^_gcl_|^_gac_/;
     const names = (document.cookie || '').split(';').map(value => value.trim().split('=')[0]).filter(name => pattern.test(name));

@@ -725,7 +725,7 @@ function assertHardenedCsp(html, route) {
         "style-src": sourceList("'self' 'unsafe-inline'"),
         "font-src": sourceList("'self' data:"),
         "frame-src": sourceList("https://www.googletagmanager.com"),
-        "connect-src": sourceList("'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://region1.analytics.google.com https://cdn.babylonjs.com https://assets.babylonjs.com https://immersive-web.github.io https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googleadservices.com"),
+        "connect-src": sourceList("'self' data: blob: https://www.googletagmanager.com https://www.google-analytics.com https://region1.google-analytics.com https://region1.analytics.google.com https://cdn.babylonjs.com https://assets.babylonjs.com https://immersive-web.github.io https://pagead2.googlesyndication.com https://googleads.g.doubleclick.net https://www.googleadservices.com https://www.google.com/ccm/collect https://www.google.com/pagead/1p-conversion/17512988470/"),
         "worker-src": sourceList("'self' blob:")
       }
     : {

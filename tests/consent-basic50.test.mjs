@@ -22,6 +22,7 @@ function fixture({mode='gtm-verified', hostname='fixture.invalid', storage={}, c
     delete window.SolveXConsent50;
     window.location={hostname,origin:'https://'+hostname,pathname:'/configuratori-ecommerce',search:query,hash,href:'https://'+hostname+'/configuratori-ecommerce'+query+hash};
     context.URL=URL;document.referrer=referrer;
+    window.localStorage=context.localStorage;
     window.gtag=function(){window.dataLayer.push(arguments);};
     window.gtag('consent','default',{analytics_storage:'denied',ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied'});
     document.currentScript={dataset:{measurementMode:mode,ga4Id:GA,adsId:ADS,gtmId:'GTM-MBBDZZFT'}};
@@ -163,4 +164,22 @@ test('50 template has a local synchronous controller, no eager Google URL or con
   assert.equal((partial.match(/src="\/js\/consent-basic50\.js"/g)||[]).length,1);assert.doesNotMatch(partial,/googletagmanager\.com|google-analytics\.com|rel=["'](?:preconnect|dns-prefetch)/);
   assert.match(partial,/data-measurement-mode="{{ activeMeasurementMode }}"/);assert.match(partial,/data-gtm-id="{{ measurement.gtmId }}"/);
   assert.doesNotMatch(partial,/<script[^>]+consent-basic50[^>]+(?:async|defer)/);
+});
+
+test('acquisizione rimuove soltanto lo storage Google Ads quando Marketing è negato sul dominio SolveX',()=>{
+  const e=fixture({hostname:'solvex-ai3d.com',storage:{unrelated:'keep'}});
+  choose(e,true,true);
+  e.store.set('_gcl_ls','synthetic');
+  choose(e,false,true);
+  assert.equal(e.store.get('_gcl_ls'),'synthetic');
+  choose(e,true,false);
+  assert.equal(e.store.has('_gcl_ls'),false);
+  assert.equal(e.store.get('unrelated'),'keep');
+  const preview=fixture({storage:{_gcl_ls:'synthetic'}});
+  choose(preview,false,false);
+  assert.equal(preview.store.get('_gcl_ls'),'synthetic');
+  const inaccessible=fixture({hostname:'solvex-ai3d.com',removeThrows:true});
+  choose(inaccessible,true,true);
+  assert.doesNotThrow(()=>choose(inaccessible,true,false));
+  assert.equal(inaccessible.window.__adsConsentGranted,false);
 });

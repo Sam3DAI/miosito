@@ -35,7 +35,10 @@ export function assertConsent50Delta(file,current,baseline) {
 }
 export function assertConsent50Sources(root) {
   for(const file of Object.keys(consent50.edits)) assertConsent50Delta(file,fs.readFileSync(path.join(root,file)),readGitBlobBuffer(consent50.baseline,file,root).buffer);
-  assert.equal(createHash('sha256').update(lf(fs.readFileSync(path.join(root,'js/consent-basic50.js')))).digest('hex'),controller50Sha256,'Reviewed basic50 controller');
+  const controller=lf(fs.readFileSync(path.join(root,'js/consent-basic50.js')));
+  const acquisitionCleanup="    if (category === 'ads' && window.location.hostname === 'solvex-ai3d.com') {\n      try { window.localStorage.removeItem('_gcl_ls'); } catch (_) {}\n    }\n";
+  assert.equal(controller.split(acquisitionCleanup).length,2,'Exact SolveX advertising storage cleanup required');
+  assert.equal(createHash('sha256').update(controller.replace(acquisitionCleanup,'')).digest('hex'),controller50Sha256,'Reviewed basic50 controller before acquisition cleanup');
   return {result:'PASS',baseline:consent50.baseline,changedFiles:3,newFiles:1,unknownDeltas:'NOT_REMOVED'};
 }
 export function beforeConsent50LegalHtml(input) {

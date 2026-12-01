@@ -13,8 +13,16 @@ export const media50r1=JSON.parse(literalText);
 export const mediaAssets50r1=JSON.parse(assetText).assets;
 export const mediaFiles50r1=mediaAssets50r1.map(x=>x.file).sort();
 export const mediaData50r1='src/_data/localMedia50r1.json';
+const acquisitionCspFile='src/_includes/partials/seo-head.njk';
+const cspBeforeAcquisition=media50r1.edits[acquisitionCspFile].find(edit=>edit.id==='csp-remove-cloudinary-1').after;
+const cspAfterAcquisition=cspBeforeAcquisition.replace(/;$/,' https://www.google.com/ccm/collect https://www.google.com/pagead/1p-conversion/17512988470/;');
+export function beforeAcquisitionCsp(file,input){
+ const text=lf(input);
+ if(file!==acquisitionCspFile || text.split(cspAfterAcquisition).length!==2)return text;
+ return text.replace(cspAfterAcquisition,cspBeforeAcquisition);
+}
 export function beforeLocalMedia50R1(file,input){
- let text=lf(input);
+ let text=beforeAcquisitionCsp(file,input);
  for(const edit of [...(media50r1.edits[file]||[])].reverse()){
   // No wildcard stripping: an unknown change survives and fails the old oracle.
   if(edit.before.includes(edit.after) && text.includes(edit.before))continue;
@@ -29,7 +37,7 @@ export function assertMediaDelta50R1(file,current,baseline){
   assert.equal(expected.split(edit.before).length,2,file+': unique old media literal');
   expected=expected.replace(edit.before,edit.after);
  }
- assert.equal(lf(current),expected,file+': only reviewed media/CSP/privacy changes');
+ assert.equal(beforeAcquisitionCsp(file,current),expected,file+': only reviewed media/CSP/privacy changes');
  assert.equal(beforeLocalMedia50R1(file,current),lf(baseline),file+': exact inverse');
 }
 export function assertMediaFile50R1(file,bytes){
@@ -39,7 +47,12 @@ export function assertMediaFile50R1(file,bytes){
 export function isMediaProduct50R1(file,root){
  if(mediaFiles50r1.includes(file)){assertMediaFile50R1(file,fs.readFileSync(path.join(root,file)));return true;}
  if(file===mediaData50r1){assert.equal(sha(lf(fs.readFileSync(path.join(root,file)))),'e9dfccc1d0532cbeddb44b1588e7bc8f86a6b3972d46a67f1dc8db085a7759ff','50R1 metadata exact');return true;}
- if(Object.hasOwn(media50r1.edits,file)){assertMediaDelta50R1(file,fs.readFileSync(path.join(root,file)),readGitBlobBuffer(media50r1.baseline,file,root).buffer);return true;}
+ if(Object.hasOwn(media50r1.edits,file)){
+  const current=fs.readFileSync(path.join(root,file),'utf8');
+  if(file===acquisitionCspFile)assert.notEqual(beforeAcquisitionCsp(file,current),lf(current),'Exact SolveX acquisition CSP amendment required');
+  assertMediaDelta50R1(file,current,readGitBlobBuffer(media50r1.baseline,file,root).buffer);
+  return true;
+ }
  return false;
 }
 export function assertMediaSources50R1(root){

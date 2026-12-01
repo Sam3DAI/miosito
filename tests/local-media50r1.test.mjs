@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readGitBlobBuffer} from './git-binary-reader.mjs';
-import {media50r1,mediaAssets50r1,mediaFiles50r1,beforeLocalMedia50R1,assertMediaDelta50R1,assertMediaFile50R1,assertMediaSources50R1,assertNoCloudinary50R1,isMediaProduct50R1} from './local-media50r1.mjs';
+import {media50r1,mediaAssets50r1,mediaFiles50r1,beforeAcquisitionCsp,beforeLocalMedia50R1,assertMediaDelta50R1,assertMediaFile50R1,assertMediaSources50R1,assertNoCloudinary50R1,isMediaProduct50R1} from './local-media50r1.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 test('50R1 complete exact source/metadata/media gate',()=>assert.equal(assertMediaSources50R1(root).result,'PASS'));
 for(const file of Object.keys(media50r1.edits))test('50R1 rejects an unrelated mutation: '+file,()=>{
@@ -18,7 +18,7 @@ for(const file of Object.keys(media50r1.edits))test('50R1 rejects an unrelated m
  const formats=file==='eleventy.config.js'?['LF','CRLF']:['AS_READ'];
  for(const format of formats){
   const represent=value=>format==='AS_READ'?value:value.replaceAll('\r\n','\n').replaceAll('\n',format==='LF'?'\n':'\r\n');
-  const fixture=represent(current);
+  const fixture=represent(beforeAcquisitionCsp(file,current));
   assert.doesNotThrow(()=>assertMediaDelta50R1(file,fixture,original),'unaltered product must pass: '+format);
   for(const edit of media50r1.edits[file]){
    const literal=represent(edit.after);
@@ -48,4 +48,17 @@ test('50R1 preserves viewer logic beyond the nine asset URLs and comment',()=>{
 test('50R1 removes exactly three CSP host occurrences without changing Google',()=>{
  const edits=media50r1.edits['src/_includes/partials/seo-head.njk'];assert.equal(edits.length,3);
  for(const e of edits)assert.equal(e.before.replace(' https://res.cloudinary.com',''),e.after);
+});
+
+test('acquisizione consente solo due percorsi Ads nel connect-src del configuratore',()=>{
+ const file='src/_includes/partials/seo-head.njk';
+ const current=fs.readFileSync(path.join(root,file),'utf8');
+ const original=readGitBlobBuffer(media50r1.baseline,file,root).buffer;
+ const endpoint='https://www.google.com/pagead/1p-conversion/17512988470/';
+ assert.notEqual(beforeAcquisitionCsp(file,current),current.replaceAll('\r\n','\n'));
+ for(const invalid of ['https://www.google.com',endpoint.replace('/17512988470/','/'),endpoint.replace('https:','http:')]){
+  const mutated=current.replace(endpoint,invalid);
+  assert.notEqual(mutated,current);
+  assert.throws(()=>assertMediaDelta50R1(file,mutated,original));
+ }
 });
