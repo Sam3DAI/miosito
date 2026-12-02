@@ -5,6 +5,8 @@
   const REGISTRY_KEY = '__solvex_confirmed_lead_ids'; // Retain existing session deduplication.
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const MAX_ACCEPTED_POST_IDS = 50;
+  const OFFLINE_CONSENT_FIELD = 'ads_offline_consent';
+  const OFFLINE_CONSENT_VERSION = 'google_ads_offline_gclid_v1';
   const MEASURED_FORMS = [
     'contact-main', 'mini-demo-configuratori', 'demo-configuratori-ecommerce',
     'demo-cpq-portali', 'demo-planner-arredamento', 'demo-automazioni-ai'
@@ -76,11 +78,16 @@
     if (message) statusElement.focus({ preventScroll: false });
   }
 
-  function encodeForm(form, formName, leadSource, leadId) {
+  function encodeForm(form, formName, leadSource, leadId, offlineClickId) {
     const formData = new FormData(form);
     formData.set('form-name', formName);
     formData.set('lead_source', leadSource);
     formData.set('lead_id', leadId);
+    for (const field of ['gclid', 'gbraid', 'wbraid', OFFLINE_CONSENT_FIELD]) formData.delete(field);
+    if (offlineClickId) {
+      formData.set('gclid', offlineClickId);
+      formData.set(OFFLINE_CONSENT_FIELD, OFFLINE_CONSENT_VERSION);
+    }
 
     const body = new URLSearchParams();
     formData.forEach((value, key) => body.append(key, String(value)));
@@ -206,6 +213,32 @@
     let isSubmitting = false;
     setDeliveryState(form, DELIVERY_STATES.IDLE);
 
+    const offlineConsent = form.querySelector('[data-offline-ads-consent]');
+    const offlineChoice = offlineConsent?.querySelector('[data-offline-ads-choice]');
+    let displayedClickId = '';
+    let offlineChoiceConfirmed = false;
+    function refreshOfflineChoice(reset = false) {
+      const clickId = window.__readOfflineAdClick?.() || '';
+      if (reset || !clickId || clickId !== displayedClickId) {
+        offlineChoice.checked = false;
+        offlineChoiceConfirmed = false;
+      }
+      offlineChoice.disabled = !clickId;
+      offlineConsent.hidden = !clickId;
+      displayedClickId = clickId;
+    }
+
+    if (offlineChoice) {
+      refreshOfflineChoice();
+      offlineChoice.addEventListener('change', (event) => {
+        offlineChoiceConfirmed = event.isTrusted === true && !offlineChoice.disabled && offlineChoice.checked;
+      });
+      window.addEventListener('solvex:ad-attribution-changed', () => refreshOfflineChoice());
+      window.addEventListener('storage', (event) => {
+        if (event.key === 'cookieconsent_prefs' || event.key === null) refreshOfflineChoice(true);
+      });
+    }
+
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (isSubmitting || !validate()) return;
@@ -232,13 +265,16 @@
       try {
         leadIdInput = ensureLeadIdInput(form);
         const leadId = leadIdInput.value;
+        const hasOfflineConsent = offlineChoiceConfirmed && offlineChoice.checked;
+        const offlineClickId = hasOfflineConsent && displayedClickId === window.__readOfflineAdClick?.()
+          ? displayedClickId : '';
         let response;
 
         try {
           response = await window.fetch('/', {
             method: 'POST',
             headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-            body: encodeForm(form, formName, leadSource, leadId),
+            body: encodeForm(form, formName, leadSource, leadId, offlineClickId),
             credentials: 'same-origin',
             redirect: 'error'
           });
@@ -263,6 +299,7 @@
         const firstAcceptedPost = recordAcceptedPost(leadId);
         if (firstAcceptedPost && statisticsAtSubmit) trackFormEvent('form_post_accepted', formName);
         HTMLFormElement.prototype.reset.call(form);
+        if (offlineChoice) refreshOfflineChoice(true);
         setStatus(statusElement, '');
         leadIdInput = ensureLeadIdInput(form);
         leadIdInput.value = createLeadId();

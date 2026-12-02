@@ -250,6 +250,7 @@ class FakeHTMLFormElement extends FakeElement {
   }
 
   querySelector(selector) {
+    if (selector === '[data-offline-ads-consent]') return this.offlineDisclosure || null;
     if (selector === 'input[type="hidden"][name="lead_id"]') {
       return this.controls.find((control) => control.type === "hidden" && control.name === "lead_id") || null;
     }
@@ -299,9 +300,12 @@ class FakeFormData {
   }
 
   set(key, value) {
-    const normalized = String(key);
-    this.entries = this.entries.filter(([entryKey]) => entryKey !== normalized);
-    this.append(normalized, value);
+    this.delete(key);
+    this.append(key, value);
+  }
+
+  delete(key) {
+    this.entries = this.entries.filter(([entryKey]) => entryKey !== String(key));
   }
 
   forEach(callback) {
@@ -389,7 +393,17 @@ function makeRuntimeForm(document, profile) {
   addControl(form, { name: "form-name", type: "hidden", value: profile.formName });
   addControl(form, { name: "lead_source", type: "hidden", value: profile.leadSource });
   const leadId = addControl(form, { name: "lead_id", type: "hidden", value: "" });
-  const clickFields = Object.fromEntries(["gclid", "gbraid", "wbraid"].map((name) => [name, addControl(form, { name, type: "hidden", value: "" })]));
+  const clickFields = Object.fromEntries(["gclid", "gbraid", "wbraid", "ads_offline_consent"].map((name) => {
+    const control = addControl(form, { name, type: "hidden", value: "" });
+    control.disabled = true;
+    return [name, control];
+  }));
+  const offlineChoice = addControl(form, { type: "checkbox", id: "ads-offline-choice" });
+  offlineChoice.disabled = true;
+  const offlineDisclosure = new FakeElement("div", document);
+  offlineDisclosure.hidden = true;
+  offlineDisclosure.querySelector = (selector) => selector === '[data-offline-ads-choice]' ? offlineChoice : null;
+  form.offlineDisclosure = offlineDisclosure;
   addControl(form, { name: "_honey", type: "text", value: "" });
 
   for (const [name, value] of Object.entries(profile.pii)) {
@@ -406,7 +420,7 @@ function makeRuntimeForm(document, profile) {
   privacy.checked = true;
   const submitButton = addControl(form, { tag: "button", type: "submit" });
   const statusElement = makeControl(document, { tag: "p", id: `${profile.key}-status` });
-  return { form, leadId, clickFields, submitButton, statusElement };
+  return { form, leadId, clickFields, offlineChoice, offlineDisclosure, submitButton, statusElement };
 }
 
 function nextUuidFactory() {
@@ -425,6 +439,7 @@ function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = 
   const successCalls = [];
   const errorCalls = [];
   const hookCalls = { persist: 0, clear: 0 };
+  const windowEvents = new EventTarget();
 
   const window = {
     document,
@@ -433,6 +448,8 @@ function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = 
     localStorage,
     location: { search, pathname: "/", href: `https://local.invalid/${search}` },
     crypto: { randomUUID: nextUuidFactory() },
+    addEventListener: windowEvents.addEventListener.bind(windowEvents),
+    dispatchEvent: windowEvents.dispatchEvent.bind(windowEvents),
     dataLayer: [],
     fetch: (...args) => {
       assert.equal(args[0], "/", "runtime test blocks every non-local submission target");
@@ -458,6 +475,7 @@ function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = 
     FormData: FakeFormData,
     URL,
     URLSearchParams,
+    Event,
     Uint8Array,
     console,
     setTimeout,
@@ -1057,7 +1075,7 @@ for (const profile of profiles) {
     });
 
     const body = parseRequestBody(call);
-    for (const key of ['gclid','gbraid','wbraid']) assert.equal(body.get(key), '', 'Denied Marketing: no click ID in synthetic request');
+    assertNoOfflineAdsFields(body);
     assert.deepEqual(body.getAll("form-name"), [profile.formName]);
     assert.deepEqual(body.getAll("lead_source"), [profile.leadSource]);
     assert.deepEqual(body.getAll("lead_id"), [submittedLeadId]);
@@ -1154,49 +1172,151 @@ for (const profile of profiles) {
   });
 }
 
+const offlineAdsFields = ["gclid", "gbraid", "wbraid", "ads_offline_consent"];
+
+function assertNoOfflineAdsFields(body) {
+  for (const name of offlineAdsFields) assert.equal(body.has(name), false, name);
+}
+
+function setMarketingPreference(env, ads, analytics = false) {
+  env.localStorage.setItem("cookieconsent_prefs", JSON.stringify({ analytics, ads, version: "basic50-v1" }));
+  env.window.SolveXConsent50.apply({ analytics, ads });
+  if (ads) env.window.__persistAdParams();
+  else env.window.__clearAdParams();
+}
+
+function chooseOfflineMeasurement(env, checked = true) {
+  env.offlineChoice.checked = checked;
+  env.offlineChoice.emit("change", { isTrusted: true });
+}
+
+function makeOfflineAdsEnv(profile, search = "?gclid=G-MiXeD_1&gbraid=B-CLICK&wbraid=W-CLICK") {
+  const env = createRuntimeEnvironment(profile, { search });
+  attachConsent50(env);
+  env.evaluateAttribution();
+  setMarketingPreference(env, true);
+  return env;
+}
+
 for (const profile of profiles) {
-  test(`${profile.formName}: Marketing consent persists click IDs and includes them once`, async () => {
-    const env = createRuntimeEnvironment(profile, { search: "?gclid=G-CLICK&gbraid=B-CLICK&wbraid=W-CLICK" });
-    env.evaluateAttribution();
-    env.window.__adsConsentGranted = true;
-    env.window.__persistAdParams();
-    env.bind();
+  test(`${profile.formName}: explicit offline choice sends one case-preserved GCLID and one marker`, async () => {
+    const env = makeOfflineAdsEnv(profile);
+    assert.equal(env.offlineDisclosure.hidden, true, "attribution script alone cannot reveal offline consent");
+    const nativeData = new FakeFormData(env.form);
+    assertNoOfflineAdsFields(new URLSearchParams(nativeData.entries));
 
-    const submission = env.form.emit("submit");
-    await submission.promise;
+    env.bind();
+    assert.equal(env.offlineDisclosure.hidden, false);
+    assert.equal(env.offlineChoice.checked, false);
+    chooseOfflineMeasurement(env);
+    for (const name of offlineAdsFields) {
+      env.clickFields[name].disabled = false;
+      env.clickFields[name].value = "UNTRUSTED-DOM-VALUE";
+    }
+
+    await env.form.emit("submit").promise;
     const body = parseRequestBody(env.fetchCalls[0]);
-    assert.deepEqual(body.getAll("gclid"), ["G-CLICK"]);
-    assert.deepEqual(body.getAll("gbraid"), ["B-CLICK"]);
-    assert.deepEqual(body.getAll("wbraid"), ["W-CLICK"]);
-    for (const [name, expected] of [["gclid", "G-CLICK"], ["gbraid", "B-CLICK"], ["wbraid", "W-CLICK"]]) {
+    assert.deepEqual(body.getAll("gclid"), ["G-MiXeD_1"]);
+    assert.deepEqual(body.getAll("ads_offline_consent"), ["google_ads_offline_gclid_v1"]);
+    for (const name of ["gbraid", "wbraid"]) assert.equal(body.has(name), false);
+    for (const [name, expected] of [["gclid", "G-MiXeD_1"], ["gbraid", "B-CLICK"], ["wbraid", "W-CLICK"]]) {
       assert.equal(env.sessionStorage.getItem(name), expected);
-      assert.equal(env.clickFields[name].value, expected, `${name} must be restored after the success reset`);
-    }
-  });
-
-  test(`${profile.formName}: denied Marketing consent clears click IDs before submission`, async () => {
-    const env = createRuntimeEnvironment(profile, { search: "?gclid=G-URL&gbraid=B-URL&wbraid=W-URL" });
-    env.evaluateAttribution();
-    for (const name of ["gclid", "gbraid", "wbraid"]) {
-      env.sessionStorage.setItem(name, `${name}-SESSION-LEAK`);
-      env.localStorage.setItem(name, `${name}-LOCAL-LEAK`);
-      env.clickFields[name].value = `${name}-FIELD-LEAK`;
-    }
-    env.window.__adsConsentGranted = false;
-    env.window.__persistAdParams();
-    env.bind();
-
-    const submission = env.form.emit("submit");
-    await submission.promise;
-    const body = parseRequestBody(env.fetchCalls[0]);
-    for (const name of ["gclid", "gbraid", "wbraid"]) {
-      assert.deepEqual(body.getAll(name), [""]);
-      assert.equal(env.sessionStorage.getItem(name), null);
-      assert.equal(env.localStorage.getItem(name), null);
       assert.equal(env.clickFields[name].value, "");
     }
+    assert.equal(env.offlineChoice.checked, false);
+    assert.equal(env.successCalls.length, 1);
+    assertNoLeadConversion(env);
+    assert.doesNotMatch(JSON.stringify(env.window.dataLayer), /G-MiXeD_1|google_ads_offline_gclid_v1/);
+
+    await env.form.emit("submit").promise;
+    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[1]));
+  });
+
+  test(`${profile.formName}: Marketing withdrawal clears browser click IDs and the offline selection`, async () => {
+    const env = makeOfflineAdsEnv(profile);
+    env.bind();
+    chooseOfflineMeasurement(env);
+    for (const name of ["gclid", "gbraid", "wbraid"]) env.localStorage.setItem(name, "STALE-LEGACY-VALUE");
+    setMarketingPreference(env, false);
+    assert.equal(env.offlineDisclosure.hidden, true);
+    assert.equal(env.offlineChoice.checked, false);
+    assert.equal(env.offlineChoice.disabled, true);
+
+    await env.form.emit("submit").promise;
+    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
+    for (const name of ["gclid", "gbraid", "wbraid"]) {
+      assert.equal(env.sessionStorage.getItem(name), null);
+      assert.equal(env.localStorage.getItem(name), null);
+    }
+    assert.equal(env.successCalls.length, 1);
   });
 }
+
+test("offline proof requires explicit selection and a readable current Marketing choice", async () => {
+  const scenarios = [
+    { change() {} },
+    { change(env) { env.offlineChoice.checked = true; env.offlineChoice.emit("change"); } },
+    { change(env) { chooseOfflineMeasurement(env); chooseOfflineMeasurement(env, false); } },
+    { change(env) { chooseOfflineMeasurement(env); env.localStorage.removeItem("cookieconsent_prefs"); } },
+    { change(env) { chooseOfflineMeasurement(env); env.localStorage.getItem = () => { throw Error("Storage blocked"); }; } },
+    { change(env) { chooseOfflineMeasurement(env); env.sessionStorage.setItem("gclid", "NEW-DIFFERENT-CLICK"); } },
+    { search: "?gclid=bad%20value", change(env) { chooseOfflineMeasurement(env); } },
+    { search: "?gbraid=B-CLICK&wbraid=W-CLICK", change(env) { chooseOfflineMeasurement(env); } }
+  ];
+  for (const { search, change } of scenarios) {
+    const env = makeOfflineAdsEnv(profiles[0], search);
+    env.bind();
+    change(env);
+    await env.form.emit("submit").promise;
+    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
+    assert.equal(env.successCalls.length, 1);
+  }
+});
+
+test("Marketing regrant and cross-tab preference updates require a new explicit per-form choice", async () => {
+  for (const update of [
+    (env) => { setMarketingPreference(env, false); setMarketingPreference(env, true); },
+    (env) => env.window.dispatchEvent(Object.assign(new Event("storage"), { key: "cookieconsent_prefs" }))
+  ]) {
+    const env = makeOfflineAdsEnv(profiles[0]);
+    env.bind();
+    chooseOfflineMeasurement(env);
+    update(env);
+    assert.equal(env.offlineChoice.checked, false);
+    await env.form.emit("submit").promise;
+    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
+    assert.equal(env.successCalls.length, 1);
+  }
+});
+
+test("withdrawal after dispatch prevents offline evidence on a deliberate retry", async () => {
+  const firstResponse = deferred();
+  let attempt = 0;
+  const env = createRuntimeEnvironment(profiles[0], {
+    search: "?gclid=G-CLICK",
+    fetchImpl: () => (++attempt === 1 ? firstResponse.promise : Promise.resolve({ ok: true, status: 200 }))
+  });
+  attachConsent50(env);
+  env.evaluateAttribution();
+  setMarketingPreference(env, true);
+  env.bind();
+  chooseOfflineMeasurement(env);
+
+  const pending = env.form.emit("submit");
+  const firstBody = parseRequestBody(env.fetchCalls[0]);
+  assert.equal(firstBody.get("ads_offline_consent"), "google_ads_offline_gclid_v1");
+  setMarketingPreference(env, false);
+  firstResponse.reject(Error("Synthetic transport loss"));
+  await pending.promise;
+  assert.equal(env.fetchCalls.length, 1);
+  assert.equal(env.form.dataset.deliveryState, "DELIVERY_UNKNOWN");
+
+  await env.form.emit("submit").promise;
+  const retryBody = parseRequestBody(env.fetchCalls[1]);
+  assertNoOfflineAdsFields(retryBody);
+  assert.equal(retryBody.get("lead_id"), firstBody.get("lead_id"));
+  assert.equal(env.successCalls.length, 1);
+});
 
 test("contattaci.js binds the exact contract and validates the enhanced multi-select", () => {
   const page = evaluatePageBinding("contact");
