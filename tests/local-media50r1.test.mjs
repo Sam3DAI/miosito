@@ -7,7 +7,7 @@ import {readGitBlobBuffer} from './git-binary-reader.mjs';
 import {assertOfflineConsentMarkup,beforeOfflineConsentMarkup,offlineConsentMarkup} from './offline-consent-literals.mjs';
 import {media50r1,mediaAssets50r1,mediaFiles50r1,beforeAcquisitionCsp,beforeLocalMedia50R1,assertMediaDelta50R1,assertMediaFile50R1,assertMediaSources50R1,assertNoCloudinary50R1,isMediaProduct50R1} from './local-media50r1.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
-test('ACQ01 requires the exact consent UI and disclosure while preserving unrelated changes for older oracles',()=>{
+test('ACQ01 requires the exact consent UI, disclosure and hidden honeypot while preserving unrelated changes',()=>{
  assertOfflineConsentMarkup(root);
  const unrelated='\n<!-- UNREVIEWED_ACQ01_CHANGE -->\n';
  for(const [file,hunks] of Object.entries(offlineConsentMarkup.edits)){
