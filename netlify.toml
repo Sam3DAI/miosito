@@ -2,9 +2,9 @@
   command = "npm run build"
   publish = "_site"
 
-# Temporary native scheduler qualification on the isolated staging project.
+# First release: retain the monitor source, but deploy no server functions.
 [functions]
-  directory = "netlify/acq01-scheduler-qa"
+  directory = "netlify/functions-disabled"
 
 [[headers]]
   for = "/*"
