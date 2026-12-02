@@ -19,8 +19,3 @@
     X-Robots-Tag = "noindex, follow"
     Content-Security-Policy = "default-src 'none'; script-src 'self'; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; worker-src 'none'; frame-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'"
     Referrer-Policy = "no-referrer"
-
-[[redirects]]
-  from = "/_solvex/monitor-status"
-  to = "https://solvex-ai3d-measurement-staging.netlify.app/_solvex/monitor-heartbeat/status"
-  status = 200
