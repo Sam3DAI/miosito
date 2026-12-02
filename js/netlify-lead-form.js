@@ -5,6 +5,10 @@
   const REGISTRY_KEY = '__solvex_confirmed_lead_ids';
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   const MAX_CONFIRMED_IDS = 50;
+  const MEASURED_FORMS = [
+    'contact-main', 'mini-demo-configuratori', 'demo-configuratori-ecommerce',
+    'demo-cpq-portali', 'demo-planner-arredamento', 'demo-automazioni-ai'
+  ];
   const DELIVERY_STATES = Object.freeze({
     IDLE: 'IDLE',
     SENDING: 'SENDING',
@@ -92,6 +96,16 @@
       lead_source: leadSource
     });
     return true;
+  }
+
+  function trackFormError(formName, errorKind) {
+    if (window.__analyticsConsentGranted !== true || !MEASURED_FORMS.includes(formName)) return;
+    const config = document.querySelector('script[src="/js/consent-basic50.js"][data-measurement-mode="gtm-verified"][data-ga4-id]');
+    const ga4Id = config?.dataset.ga4Id;
+    if (!/^G-[A-Z0-9]+$/.test(ga4Id || '') || window['ga-disable-' + ga4Id] !== false) return;
+    try {
+      window.gtag('event', 'form_error', { send_to: ga4Id, form_name: formName, error_kind: errorKind });
+    } catch (_) { /* Measurement must not interrupt the form. */ }
   }
 
   function setDeliveryState(form, state) {
@@ -204,10 +218,15 @@
     form.addEventListener('submit', async (event) => {
       event.preventDefault();
       if (isSubmitting || !validate()) return;
+      const statisticsAtSubmit = window.__analyticsConsentGranted === true;
+      const trackError = (kind) => {
+        if (statisticsAtSubmit) trackFormError(formName, kind);
+      };
 
       if (window.navigator && window.navigator.onLine === false) {
         setDeliveryState(form, DELIVERY_STATES.OFFLINE);
         setStatus(statusElement, offlineMessage);
+        trackError(DELIVERY_STATES.OFFLINE);
         submitButton?.removeAttribute('disabled');
         return;
       }
@@ -235,6 +254,7 @@
         } catch (error) {
           setDeliveryState(form, DELIVERY_STATES.DELIVERY_UNKNOWN);
           setStatus(statusElement, deliveryUnknownMessage);
+          trackError(DELIVERY_STATES.DELIVERY_UNKNOWN);
           if (typeof options.onError === 'function') options.onError({ error, state: DELIVERY_STATES.DELIVERY_UNKNOWN });
           return;
         }
@@ -243,6 +263,7 @@
           const error = new Error(`Netlify Forms returned HTTP ${response.status}.`);
           setDeliveryState(form, DELIVERY_STATES.HTTP_ERROR);
           setStatus(statusElement, httpErrorMessage);
+          trackError(DELIVERY_STATES.HTTP_ERROR);
           if (typeof options.onError === 'function') options.onError({ error, state: DELIVERY_STATES.HTTP_ERROR });
           return;
         }

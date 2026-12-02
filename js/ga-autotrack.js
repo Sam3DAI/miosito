@@ -69,7 +69,7 @@
       const href = a.getAttribute('href') || '';
       const url = new URL(href, location.href);
 
-      if (href.startsWith('tel:') || href.startsWith('mailto:')) return;
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
       const dlExt = /\.(pdf|zip|rar|7z|csv|xlsx?|pptx?|docx?)$/i;
       if (dlExt.test(url.pathname)) return;
       const isOutbound = url.origin !== location.origin;
@@ -80,7 +80,7 @@
         el_text: text,
         el_id: sanitize(el.id || ''),
         el_classes: sanitize(el.className || ''),
-        href: url.href,
+        href: url.origin + url.pathname,
         section: sec
       });
     } else {
@@ -110,6 +110,8 @@
       return;
     }
 
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return;
+
     // Download
     const dlExt = /\.(pdf|zip|rar|7z|csv|xlsx?|pptx?|docx?)$/i;
     if (dlExt.test(url.pathname)) {
@@ -125,7 +127,7 @@
     if (isOutbound) {
       sendGAEvent('outbound_click', {
         outbound: true,
-        link_url: url.href,
+        link_url: url.origin + url.pathname,
         link_domain: url.hostname
       });
     }

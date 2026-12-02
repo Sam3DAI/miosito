@@ -506,6 +506,7 @@ function parseRequestBody(call) {
 function attachConsent50(env) {
   const scripts=[];
   env.document.currentScript={dataset:{measurementMode:'gtm-verified',ga4Id:'G-VW0JHKW0ZW',adsId:'AW-17512988470',gtmId:'GTM-MBBDZZFT'}};
+  env.document.selectorMap.set('script[src="/js/consent-basic50.js"][data-measurement-mode="gtm-verified"][data-ga4-id]',env.document.currentScript);
   env.document.cookie='';
   env.document.head={appendChild(script){scripts.push(script);}};
   env.window.location.hostname='fixture.invalid';
@@ -532,6 +533,101 @@ for(const profile of profiles) {
     assert.equal(scripts.length,1);assert.equal(env.window.dataLayer.some(row=>row?.event==='solvex_lead_success'),false);assert.equal(env.form.resetCount,0);assert.equal(env.successCalls.length,0);
   });
 }
+
+function formErrorEvents(env) {
+  return env.window.dataLayer
+    .filter((row) => row?.[0] === 'event' && row[1] === 'form_error')
+    .map((row) => JSON.parse(JSON.stringify(row[2])));
+}
+
+test('commercial form errors send one bounded GA4-only event per failed attempt across the six forms', async () => {
+  for (const profile of profiles) {
+    const cases = [
+      ['OFFLINE', { onLine: false }],
+      ['DELIVERY_UNKNOWN', { fetchImpl: async () => { throw Error('SYNTHETIC_PRIVATE_ERROR'); } }],
+      ['HTTP_ERROR', { fetchImpl: async () => ({ ok: false, status: 500 }) }]
+    ];
+    for (const [errorKind, options] of cases) {
+      const env = createRuntimeEnvironment(profile, options);
+      attachConsent50(env);
+      env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+      env.bind();
+      await env.form.emit('submit').promise;
+      assert.deepEqual(formErrorEvents(env), [{
+        send_to: 'G-VW0JHKW0ZW', form_name: profile.formName, error_kind: errorKind
+      }]);
+      assert.equal(env.form.dataset.deliveryState, errorKind);
+      assert.equal(env.fetchCalls.length, errorKind === 'OFFLINE' ? 0 : 1);
+      assert.equal(env.successCalls.length, 0);
+      assert.equal(env.form.resetCount, 0);
+    }
+  }
+});
+
+test('commercial form errors require Statistics both at submit and when emitting', async () => {
+  for (const [consentAtSubmit, consentAtResponse] of [[false, true], [true, false], [false, false], [true, true]]) {
+    const response = deferred();
+    const env = createRuntimeEnvironment(profiles[0], { fetchImpl: () => response.promise });
+    attachConsent50(env);
+    env.window.SolveXConsent50.apply({ analytics: consentAtSubmit, ads: true });
+    env.bind();
+    const pending = env.form.emit('submit');
+    await env.form.emit('submit').promise;
+    assert.equal(env.fetchCalls.length, 1);
+    env.window.SolveXConsent50.apply({ analytics: consentAtResponse, ads: true });
+    response.resolve({ ok: false, status: 500 });
+    await pending.promise;
+    assert.equal(formErrorEvents(env).length, Number(consentAtSubmit && consentAtResponse));
+    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+    assert.equal(formErrorEvents(env).length, Number(consentAtSubmit && consentAtResponse));
+  }
+});
+
+test('unknown form names and an unavailable GA4 destination are dropped', async () => {
+  for (const [profile, configure] of [
+    [{ ...profiles[0], formName: 'synthetic@example.test' }, () => {}],
+    [profiles[0], (env) => env.document.selectorMap.clear()],
+    [profiles[0], (env) => { env.document.currentScript.dataset.ga4Id = 'AW-17512988470'; }]
+  ]) {
+    const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok: false, status: 500 }) });
+    attachConsent50(env);
+    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+    configure(env);
+    env.bind();
+    await env.form.emit('submit').promise;
+    assert.equal(formErrorEvents(env).length, 0);
+    assert.equal(env.errorCalls.length, 1);
+  }
+});
+
+test('invalid input, successful delivery and an unavailable collector preserve existing form behavior', async () => {
+  const valid = createRuntimeEnvironment(profiles[0]);
+  attachConsent50(valid);
+  valid.window.SolveXConsent50.apply({ analytics: true, ads: false });
+  valid.bind();
+  await valid.form.emit('submit').promise;
+  assert.equal(formErrorEvents(valid).length, 0);
+  assert.equal(valid.window.dataLayer.filter((row) => row?.event === 'solvex_lead_success').length, 1);
+  assert.equal(valid.successCalls.length, 1);
+
+  const invalid = createRuntimeEnvironment(profiles[0]);
+  attachConsent50(invalid);
+  invalid.window.SolveXConsent50.apply({ analytics: true, ads: false });
+  invalid.bind(() => false);
+  await invalid.form.emit('submit').promise;
+  assert.equal(formErrorEvents(invalid).length, 0);
+  assert.equal(invalid.fetchCalls.length, 0);
+
+  const failed = createRuntimeEnvironment(profiles[0], { fetchImpl: async () => ({ ok: false, status: 500 }) });
+  attachConsent50(failed);
+  failed.window.SolveXConsent50.apply({ analytics: true, ads: false });
+  failed.bind();
+  failed.window.gtag = () => { throw Error('Collector unavailable'); };
+  await failed.form.emit('submit').promise;
+  assert.equal(failed.form.dataset.deliveryState, 'HTTP_ERROR');
+  assert.equal(failed.errorCalls.length, 1);
+  assert.equal(failed.submitButton.hasAttribute('disabled'), false);
+});
 
 function createServiceAdapterEnvironment(profile, options) {
   const env = createRuntimeEnvironment(profile, options);
