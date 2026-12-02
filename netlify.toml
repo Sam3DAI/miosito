@@ -1,10 +1,11 @@
 [build]
-  command = "npm run build"
+  command = "node netlify/verified-ack-qa/build-guard.mjs && npm run build"
   publish = "_site"
 
-# First release: retain the monitor source, but deploy no server functions.
+# One-time provider acknowledgment QA, only on the separate SolveX staging project.
 [functions]
-  directory = "netlify/functions-disabled"
+  directory = "netlify/functions-verified-ack-qa"
+  node_bundler = "esbuild"
 
 [[headers]]
   for = "/*"
