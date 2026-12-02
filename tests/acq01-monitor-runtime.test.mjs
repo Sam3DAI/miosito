@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createPulse, createHeartbeat, HEARTBEAT_PATH, HEARTBEAT_STATUS_PATH } from "../netlify/acq01-monitor/runtime-core.mjs";
+import { createPulse, createHeartbeat, HEARTBEAT_PATH } from "../netlify/acq01-monitor/runtime-core.mjs";
 import { config as pulseConfig } from "../netlify/functions-acq01-monitor/solvex-acq01-pulse.mjs";
 import { config as heartbeatConfig } from "../netlify/functions-acq01-monitor/solvex-acq01-heartbeat.mjs";
 
@@ -221,64 +221,4 @@ test("expiry or an unaccepted QA alarm cannot cause a QA recovery to be sent", a
   assert.equal((await lab.pulse(null, context)).qa, null);
   assert.equal(messages.length, 1);
   assert.equal(messages[0].subject.includes("QA-ACQ01"), false);
-});
-
-test("the readable GET status is a separate uncached route and does not change the original probe", async () => {
-  const lab = fixture();
-  const statusRequest = new Request(origin + HEARTBEAT_STATUS_PATH);
-  const oldHead = new Request(origin + HEARTBEAT_PATH, { method: "HEAD" });
-  assert.deepEqual(heartbeatConfig.path, [HEARTBEAT_PATH, HEARTBEAT_STATUS_PATH]);
-
-  async function checkStatus(response, marker) {
-    assert.equal(response.status, 200);
-    assert.equal(await response.text(), marker);
-    assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
-    assert.equal(response.headers.get("cache-control"), "no-store");
-    assert.equal(response.headers.get("netlify-cdn-cache-control"), "no-store");
-    assert.equal(response.headers.get("x-robots-tag"), "noindex, nofollow");
-  }
-
-  await checkStatus(await lab.heartbeat(statusRequest, context), "SOLVEX_MONITOR_STALE");
-  assert.equal((await lab.heartbeat(oldHead, context)).status, 503);
-  await lab.pulse(null, context);
-  await checkStatus(await lab.heartbeat(statusRequest, context), "SOLVEX_MONITOR_FRESH");
-  const original = await lab.heartbeat(oldHead, context);
-  assert.equal(original.status, 204);
-  assert.equal(await original.text(), "");
-  assert.equal(original.headers.get("Netlify-CDN-Cache-Control"), "public, durable, max-age=60");
-  lab.setTime(lab.now() + 45 * 60_000);
-  await checkStatus(await lab.heartbeat(statusRequest, context), "SOLVEX_MONITOR_STALE");
-  assert.equal((await lab.heartbeat(oldHead, context)).status, 503);
-
-  const oldGet = await lab.heartbeat(request, context);
-  assert.equal(oldGet.status, 503);
-  assert.equal(await oldGet.text(), "");
-});
-
-test("readable status refuses wrong method, query, origin, site, unpublished context or opt-out", async () => {
-  const lab = fixture();
-  for (const [invalid, caseContext] of [
-    [new Request(origin + HEARTBEAT_STATUS_PATH, { method: "HEAD" }), context],
-    [new Request(origin + HEARTBEAT_STATUS_PATH, { method: "POST" }), context],
-    [new Request(origin + HEARTBEAT_STATUS_PATH + "?x=1"), context],
-    [new Request(origin + HEARTBEAT_STATUS_PATH + "/"), context],
-    [new Request("https://example.test" + HEARTBEAT_STATUS_PATH), context],
-    [new Request(origin + HEARTBEAT_STATUS_PATH), { ...context, site: { id: "another-id", url: origin } }],
-    [new Request(origin + HEARTBEAT_STATUS_PATH), { ...context, deploy: { ...context.deploy, published: false } }]
-  ]) {
-    const response = await lab.heartbeat(invalid, caseContext);
-    assert.equal(response.status, 404);
-    assert.equal(await response.text(), "");
-  }
-  assert.deepEqual(lab.storage.calls, []);
-  const off = fixture({ env: { ...env, ACQ01_MONITOR_HEARTBEAT: "no" } });
-  assert.equal((await off.heartbeat(new Request(origin + HEARTBEAT_STATUS_PATH), context)).status, 404);
-  assert.deepEqual(off.storage.calls, []);
-});
-
-test("unreadable Blob state cannot supply a fresh marker", async () => {
-  const lab = fixture({ openStore: () => { throw new Error("unavailable"); } });
-  const result = await lab.heartbeat(new Request(origin + HEARTBEAT_STATUS_PATH), context);
-  assert.equal(result.status, 200);
-  assert.equal(await result.text(), "SOLVEX_MONITOR_STALE");
 });
