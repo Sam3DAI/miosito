@@ -14,6 +14,7 @@ const MINUTE_MS = 60_000;
 const QA_SLOT_MS = 15 * MINUTE_MS;
 const QA_GRACE_MS = 4 * MINUTE_MS;
 export const HEARTBEAT_PATH = "/_solvex/monitor-heartbeat";
+export const HEARTBEAT_STATUS_PATH = HEARTBEAT_PATH + "/status";
 
 const normalCompletion = new Set(["NO_TRANSITION", "API_ACCEPTED_INBOX_NOT_PROVED"]);
 const githubStatuses = new Set(["inactive","healthy","failed","stale","missing","pending",
@@ -168,6 +169,21 @@ function emptyResponse(status, maxAge = 0) {
   });
 }
 
+// Distinct path for readers that cannot inspect an empty HTTP response.
+// This representation never fills the CDN cache of the original probe.
+function heartbeatResponse(readable, fresh, maxAge = 0) {
+  if (!readable) return emptyResponse(fresh ? 204 : 503, maxAge);
+  return new Response(fresh ? "SOLVEX_MONITOR_FRESH" : "SOLVEX_MONITOR_STALE", {
+    status: 200,
+    headers: {
+      "Content-Type": "text/plain; charset=utf-8",
+      "Cache-Control": "no-store",
+      "Netlify-CDN-Cache-Control": "no-store",
+      "X-Robots-Tag": "noindex, nofollow"
+    }
+  });
+}
+
 export function createHeartbeat({
   env = process.env,
   now = Date.now,
@@ -176,8 +192,10 @@ export function createHeartbeat({
 } = {}) {
   return async function heartbeat(request, context) {
     const url = new URL(request.url);
+    const readable = url.pathname === HEARTBEAT_STATUS_PATH && request.method === "GET";
+    const original = url.pathname === HEARTBEAT_PATH && ["GET", "HEAD"].includes(request.method);
     if (!readSettings(env, context) || env.ACQ01_MONITOR_HEARTBEAT !== "yes" || url.origin !== MONITOR_ORIGIN
-        || url.pathname !== HEARTBEAT_PATH || url.search || !["GET", "HEAD"].includes(request.method)) return emptyResponse(404);
+        || url.search || !(readable || original)) return emptyResponse(404);
 
     try {
       const fetch = boundedFetch(fetchImpl, 4_000);
@@ -185,11 +203,11 @@ export function createHeartbeat({
       const state = (await store.read())?.data;
       const age = now() - state?.observedAt;
       if (state?.schema !== 1 || state.complete !== true || !Number.isSafeInteger(state.observedAt)
-          || !Number.isSafeInteger(age) || age < 0 || age >= MAX_AGE_MS) return emptyResponse(503);
+          || !Number.isSafeInteger(age) || age < 0 || age >= MAX_AGE_MS) return heartbeatResponse(readable, false);
       const remainingSeconds = Math.floor((MAX_AGE_MS - age) / 1000);
-      return emptyResponse(204, Math.min(MINUTE_MS / 1000, remainingSeconds));
+      return heartbeatResponse(readable, true, Math.min(MINUTE_MS / 1000, remainingSeconds));
     } catch {
-      return emptyResponse(503);
+      return heartbeatResponse(readable, false);
     }
   };
 }
