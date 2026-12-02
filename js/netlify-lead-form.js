@@ -1,10 +1,10 @@
-/* Netlify Forms: verified success, stable lead_id and one application dispatch per submit. */
+/* Netlify Forms: stable lead_id and one application dispatch per submit. */
 (function (window) {
   'use strict';
 
-  const REGISTRY_KEY = '__solvex_confirmed_lead_ids';
+  const REGISTRY_KEY = '__solvex_confirmed_lead_ids'; // Retain existing session deduplication.
   const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-  const MAX_CONFIRMED_IDS = 50;
+  const MAX_ACCEPTED_POST_IDS = 50;
   const MEASURED_FORMS = [
     'contact-main', 'mini-demo-configuratori', 'demo-configuratori-ecommerce',
     'demo-cpq-portali', 'demo-planner-arredamento', 'demo-automazioni-ai'
@@ -36,22 +36,24 @@
     return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10).join('')}`;
   }
 
-  function readConfirmedIds() {
+  function readAcceptedPostIds() {
     try {
       const parsed = JSON.parse(window.sessionStorage.getItem(REGISTRY_KEY) || '[]');
-      return Array.isArray(parsed) ? parsed.filter((id) => UUID_PATTERN.test(id)).slice(-MAX_CONFIRMED_IDS) : [];
+      return Array.isArray(parsed) ? parsed.filter((id) => UUID_PATTERN.test(id)).slice(-MAX_ACCEPTED_POST_IDS) : [];
     } catch (_) {
       return [];
     }
   }
 
-  const confirmedIds = new Set(readConfirmedIds());
+  const acceptedPostIds = new Set(readAcceptedPostIds());
 
-  function rememberConfirmedId(leadId) {
-    confirmedIds.add(leadId);
+  function recordAcceptedPost(leadId) {
+    if (acceptedPostIds.has(leadId)) return false;
+    acceptedPostIds.add(leadId);
     try {
-      window.sessionStorage.setItem(REGISTRY_KEY, JSON.stringify(Array.from(confirmedIds).slice(-MAX_CONFIRMED_IDS)));
+      window.sessionStorage.setItem(REGISTRY_KEY, JSON.stringify(Array.from(acceptedPostIds).slice(-MAX_ACCEPTED_POST_IDS)));
     } catch (_) {}
+    return true;
   }
 
   function ensureLeadIdInput(form) {
@@ -85,26 +87,15 @@
     return body.toString();
   }
 
-  function emitLeadSuccess(leadId, formName, leadSource) {
-    if (confirmedIds.has(leadId)) return false;
-    rememberConfirmedId(leadId);
-    window.dataLayer = window.dataLayer || [];
-    window.dataLayer.push({
-      event: 'solvex_lead_success',
-      lead_id: leadId,
-      form_name: formName,
-      lead_source: leadSource
-    });
-    return true;
-  }
-
-  function trackFormError(formName, errorKind) {
+  function trackFormEvent(eventName, formName, errorKind) {
     if (window.__analyticsConsentGranted !== true || !MEASURED_FORMS.includes(formName)) return;
     const config = document.querySelector('script[src="/js/consent-basic50.js"][data-measurement-mode="gtm-verified"][data-ga4-id]');
     const ga4Id = config?.dataset.ga4Id;
     if (!/^G-[A-Z0-9]+$/.test(ga4Id || '') || window['ga-disable-' + ga4Id] !== false) return;
     try {
-      window.gtag('event', 'form_error', { send_to: ga4Id, form_name: formName, error_kind: errorKind });
+      const parameters = { send_to: ga4Id, form_name: formName };
+      if (errorKind) parameters.error_kind = errorKind;
+      window.gtag('event', eventName, parameters);
     } catch (_) { /* Measurement must not interrupt the form. */ }
   }
 
@@ -207,7 +198,7 @@
     const deliveryUnknownMessage = options.deliveryUnknownMessage || 'Stato dell\'invio incerto: la richiesta potrebbe essere stata ricevuta. Non reinviare subito. Se scegli di riprovare manualmente, potrebbe essere creato un duplicato.';
 
     if (form.getAttribute('name') !== formName || !['contattaci_page', 'configuratori_3d', 'ecommerce_page', 'cpq_portali_page', 'planner_arredamento_page', 'automazioni_ai_page'].includes(leadSource) || typeof validate !== 'function') {
-      throw new Error('Invalid verified lead form configuration.');
+      throw new Error('Invalid Netlify lead form configuration.');
     }
 
     form.dataset.solvexLeadBound = '1';
@@ -220,7 +211,7 @@
       if (isSubmitting || !validate()) return;
       const statisticsAtSubmit = window.__analyticsConsentGranted === true;
       const trackError = (kind) => {
-        if (statisticsAtSubmit) trackFormError(formName, kind);
+        if (statisticsAtSubmit) trackFormEvent('form_error', formName, kind);
       };
 
       if (window.navigator && window.navigator.onLine === false) {
@@ -268,7 +259,9 @@
           return;
         }
 
-        emitLeadSuccess(leadId, formName, leadSource);
+        // HTTP acceptance precedes Netlify's Verified/Spam classification.
+        const firstAcceptedPost = recordAcceptedPost(leadId);
+        if (firstAcceptedPost && statisticsAtSubmit) trackFormEvent('form_post_accepted', formName);
         HTMLFormElement.prototype.reset.call(form);
         setStatus(statusElement, '');
         leadIdInput = ensureLeadIdInput(form);

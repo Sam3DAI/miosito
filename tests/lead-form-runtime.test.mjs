@@ -417,10 +417,9 @@ function nextUuidFactory() {
   };
 }
 
-function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = "" } = {}) {
+function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = "", sessionStorage = new FakeStorage() } = {}) {
   const document = new FakeDocument();
   const runtimeForm = makeRuntimeForm(document, profile);
-  const sessionStorage = new FakeStorage();
   const localStorage = new FakeStorage();
   const fetchCalls = [];
   const successCalls = [];
@@ -501,8 +500,7 @@ function parseRequestBody(call) {
   return new URLSearchParams(call.options.body);
 }
 
-//50: integrate the unmodified helper with the consent runtime. No provider exists
-// in this fixture: every form request terminates in its synthetic fetch stub.
+// Integrate the form helper with the consent runtime using synthetic fetch responses.
 function attachConsent50(env) {
   const scripts=[];
   env.document.currentScript={dataset:{measurementMode:'gtm-verified',ga4Id:'G-VW0JHKW0ZW',adsId:'AW-17512988470',gtmId:'GTM-MBBDZZFT'}};
@@ -516,29 +514,117 @@ function attachConsent50(env) {
 }
 
 for(const profile of profiles) {
-  test(`50 ${profile.formName}: real helper success before consent is local-only, no PII/event mutation/replay`,async()=>{
-    const env=createRuntimeEnvironment(profile);const scripts=attachConsent50(env);env.bind();
-    await env.form.emit('submit').promise;assert.equal(env.fetchCalls.length,1);assert.equal(env.successCalls.length,1);assert.equal(scripts.length,0);
-    const original=env.window.dataLayer.find(row=>row?.event==='solvex_lead_success');assert(original);
-    assert.deepEqual(Object.keys(original).sort(),['event','form_name','lead_id','lead_source']);
-    const snapshot=env.window.dataLayer[env.window.dataLayer.indexOf(original)-1];assert.equal(snapshot.solvex_event_statistics,false);assert.equal(snapshot.solvex_event_marketing,false);
-    for(const value of Object.values(profile.pii))assert.equal(JSON.stringify(env.window.dataLayer).includes(value),false);
-    env.window.SolveXConsent50.apply({analytics:true,ads:true});assert.equal(scripts.length,1);assert.equal(env.window.dataLayer.includes(original),false);
-    assert.equal(env.successCalls.length,1);assert.equal(env.form.dataset.deliveryState,'SUCCEEDED');assert.equal(env.fetchCalls.length,1);
+  test(`${profile.formName}: a 2xx before consent preserves delivery without queuing telemetry`, async () => {
+    const env = createRuntimeEnvironment(profile);
+    const scripts = attachConsent50(env);
+    env.bind();
+    await env.form.emit('submit').promise;
+    assert.equal(scripts.length, 0);
+    assert.equal(formPostAcceptedEvents(env).length, 0);
+    assertNoLeadConversion(env);
+    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+    assert.equal(scripts.length, 1);
+    assert.equal(formPostAcceptedEvents(env).length, 0);
+    assertNoLeadConversion(env);
+    assert.equal(env.fetchCalls.length, 1);
+    assert.equal(env.successCalls.length, 1);
+    assert.equal(env.form.dataset.deliveryState, 'SUCCEEDED');
   });
   test(`50 ${profile.formName}: error and pending double click never create a retrospective conversion`,async()=>{
     const response=deferred();const env=createRuntimeEnvironment(profile,{fetchImpl:()=>response.promise});const scripts=attachConsent50(env);env.bind();
     const first=env.form.emit('submit');await env.form.emit('submit').promise;assert.equal(env.fetchCalls.length,1);
     env.window.SolveXConsent50.apply({analytics:true,ads:false});response.resolve({ok:false,status:500});await first.promise;
-    assert.equal(scripts.length,1);assert.equal(env.window.dataLayer.some(row=>row?.event==='solvex_lead_success'),false);assert.equal(env.form.resetCount,0);assert.equal(env.successCalls.length,0);
+    assert.equal(scripts.length, 1);
+    assert.equal(formPostAcceptedEvents(env).length, 0);
+    assert.equal(formErrorEvents(env).length, 0);
+    assertNoLeadConversion(env);
+    assert.equal(env.form.resetCount, 0);
+    assert.equal(env.successCalls.length, 0);
   });
 }
 
-function formErrorEvents(env) {
+function formTelemetry(env, eventName) {
   return env.window.dataLayer
-    .filter((row) => row?.[0] === 'event' && row[1] === 'form_error')
+    .filter((row) => row?.[0] === 'event' && row[1] === eventName)
     .map((row) => JSON.parse(JSON.stringify(row[2])));
 }
+
+function formPostAcceptedEvents(env) {
+  return formTelemetry(env, 'form_post_accepted');
+}
+
+function formErrorEvents(env) {
+  return formTelemetry(env, 'form_error');
+}
+
+function assertNoLeadConversion(env) {
+  const conversionEvents = ['solvex_lead_success', 'generate_lead', 'conversion', 'form_submit'];
+  assert.equal(env.window.dataLayer.some((row) => conversionEvents.includes(row?.event)
+    || (row?.[0] === 'event' && conversionEvents.includes(row[1]))), false);
+}
+
+test('2xx from all six forms sends bounded GA4 telemetry for HTTP acceptance only', async () => {
+  for (const profile of profiles) {
+    for (const ads of [false, true]) {
+      const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok: true, status: 204 }) });
+      attachConsent50(env);
+      env.window.SolveXConsent50.apply({ analytics: true, ads });
+      env.bind();
+      await env.form.emit('submit').promise;
+      assert.deepEqual(formPostAcceptedEvents(env), [{
+        send_to: 'G-VW0JHKW0ZW', form_name: profile.formName
+      }]);
+      assertNoLeadConversion(env);
+      assert.equal(env.fetchCalls.length, 1);
+      assert.equal(env.successCalls.length, 1);
+      assert.equal(env.form.resetCount, 1);
+      assert.equal(env.form.dataset.deliveryState, 'SUCCEEDED');
+    }
+  }
+});
+
+test('HTTP acceptance requires Statistics at submit and response, without later replay', async () => {
+  for (const [atSubmit, atResponse] of [[false, true], [true, false], [false, false], [true, true]]) {
+    const response = deferred();
+    const env = createRuntimeEnvironment(profiles[0], { fetchImpl: () => response.promise });
+    attachConsent50(env);
+    env.window.SolveXConsent50.apply({ analytics: atSubmit, ads: true });
+    env.bind();
+    const pending = env.form.emit('submit');
+    env.window.SolveXConsent50.apply({ analytics: atResponse, ads: true });
+    response.resolve({ ok: true, status: 200 });
+    await pending.promise;
+    assert.equal(formPostAcceptedEvents(env).length, Number(atSubmit && atResponse));
+    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+    assert.equal(formPostAcceptedEvents(env).length, Number(atSubmit && atResponse));
+    assert.equal(env.successCalls.length, 1);
+    assertNoLeadConversion(env);
+  }
+});
+
+test('duplicate local IDs preserve delivery but emit HTTP acceptance telemetry only once per session', async () => {
+  const env = createRuntimeEnvironment(profiles[0]);
+  attachConsent50(env);
+  env.window.SolveXConsent50.apply({ analytics: true, ads: false });
+  env.bind();
+  const firstLeadId = env.leadId.value;
+  await env.form.emit('submit').promise;
+  env.leadId.value = firstLeadId;
+  await env.form.emit('submit').promise;
+  assert.equal(formPostAcceptedEvents(env).length, 1);
+  assert.equal(env.successCalls.length, 2);
+
+  const reloaded = createRuntimeEnvironment(profiles[0], { sessionStorage: env.sessionStorage });
+  attachConsent50(reloaded);
+  reloaded.window.SolveXConsent50.apply({ analytics: true, ads: false });
+  reloaded.bind();
+  reloaded.leadId.value = firstLeadId;
+  await reloaded.form.emit('submit').promise;
+  assert.equal(reloaded.successCalls.length, 1);
+  assert.equal(formPostAcceptedEvents(reloaded).length, 0);
+  assertNoLeadConversion(env);
+  assertNoLeadConversion(reloaded);
+});
 
 test('commercial form errors send one bounded GA4-only event per failed attempt across the six forms', async () => {
   for (const profile of profiles) {
@@ -589,14 +675,19 @@ test('unknown form names and an unavailable GA4 destination are dropped', async 
     [profiles[0], (env) => env.document.selectorMap.clear()],
     [profiles[0], (env) => { env.document.currentScript.dataset.ga4Id = 'AW-17512988470'; }]
   ]) {
-    const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok: false, status: 500 }) });
-    attachConsent50(env);
-    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-    configure(env);
-    env.bind();
-    await env.form.emit('submit').promise;
-    assert.equal(formErrorEvents(env).length, 0);
-    assert.equal(env.errorCalls.length, 1);
+    for (const ok of [false, true]) {
+      const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok, status: ok ? 200 : 500 }) });
+      attachConsent50(env);
+      env.window.SolveXConsent50.apply({ analytics: true, ads: true });
+      configure(env);
+      env.bind();
+      await env.form.emit('submit').promise;
+      assert.equal(formPostAcceptedEvents(env).length, 0);
+      assert.equal(formErrorEvents(env).length, 0);
+      assert.equal(env.errorCalls.length, Number(!ok));
+      assert.equal(env.successCalls.length, Number(ok));
+      assertNoLeadConversion(env);
+    }
   }
 });
 
@@ -607,7 +698,8 @@ test('invalid input, successful delivery and an unavailable collector preserve e
   valid.bind();
   await valid.form.emit('submit').promise;
   assert.equal(formErrorEvents(valid).length, 0);
-  assert.equal(valid.window.dataLayer.filter((row) => row?.event === 'solvex_lead_success').length, 1);
+  assert.equal(formPostAcceptedEvents(valid).length, 1);
+  assertNoLeadConversion(valid);
   assert.equal(valid.successCalls.length, 1);
 
   const invalid = createRuntimeEnvironment(profiles[0]);
@@ -617,6 +709,12 @@ test('invalid input, successful delivery and an unavailable collector preserve e
   await invalid.form.emit('submit').promise;
   assert.equal(formErrorEvents(invalid).length, 0);
   assert.equal(invalid.fetchCalls.length, 0);
+
+  valid.window.gtag = () => { throw Error('Collector unavailable'); };
+  await valid.form.emit('submit').promise;
+  assert.equal(valid.form.dataset.deliveryState, 'SUCCEEDED');
+  assert.equal(valid.successCalls.length, 2);
+  assert.equal(valid.submitButton.hasAttribute('disabled'), false);
 
   const failed = createRuntimeEnvironment(profiles[0], { fetchImpl: async () => ({ ok: false, status: 500 }) });
   attachConsent50(failed);
@@ -679,7 +777,7 @@ for (const profile of serviceProfiles) {
     const firstId = env.leadId.value;
     await env.form.emit("submit").promise;
     assert.equal(env.fetchCalls.length, 1);
-    assert.equal(env.window.dataLayer.length, 1);
+    assert.equal(env.window.dataLayer.length, 0);
     assert.equal(env.success.hidden, false);
     assert.equal(env.document.activeElement, env.success);
     assert.notEqual(env.leadId.value, firstId);
@@ -932,7 +1030,7 @@ for (const profile of profiles) {
     assert.match(env.statusElement.textContent, /offline/i);
   });
 
-  test(`${profile.formName}: denied statistics/ads still allow one mocked 200 and one four-key PII-free event`, async () => {
+  test(`${profile.formName}: denied Statistics and Marketing still allow one mocked 200`, async () => {
     const env = createRuntimeEnvironment(profile);
     assert.equal(env.window.__analyticsConsentGranted, false);
     assert.equal(env.window.__adsConsentGranted, false);
@@ -966,14 +1064,7 @@ for (const profile of profiles) {
     assert.deepEqual(body.getAll("services[]"), profile.services);
     for (const [name, value] of Object.entries(profile.pii)) assert.equal(body.get(name), value);
 
-    const leadEvents = env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success");
-    assert.equal(leadEvents.length, 1);
-    assert.deepEqual(Object.keys(leadEvents[0]).sort(), ["event", "form_name", "lead_id", "lead_source"]);
-    assert.equal(leadEvents[0].lead_id, submittedLeadId);
-    assert.equal(leadEvents[0].form_name, profile.formName);
-    assert.equal(leadEvents[0].lead_source, profile.leadSource);
-    const eventJson = JSON.stringify(leadEvents[0]);
-    for (const sentinel of Object.values(profile.pii).concat(profile.services)) assert.equal(eventJson.includes(sentinel), false, `PII leaked into dataLayer: ${sentinel}`);
+    assert.equal(env.window.dataLayer.length, 0);
 
     assert.equal(env.form.dataset.deliveryState, "SUCCEEDED");
     assert.equal(env.form.resetCount, 1);
@@ -1039,7 +1130,7 @@ for (const profile of profiles) {
     await retrySubmission.promise;
 
     assert.equal(env.form.dataset.deliveryState, "SUCCEEDED");
-    assert.equal(env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success").length, 1);
+    assert.equal(env.window.dataLayer.length, 0);
     assert.equal(env.form.resetCount, 1);
   });
 
@@ -1059,7 +1150,7 @@ for (const profile of profiles) {
     await firstSubmission.promise;
     assert.equal(env.fetchCalls.length, 1);
     assert.equal(env.form.resetCount, 1);
-    assert.equal(env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success").length, 1);
+    assert.equal(env.window.dataLayer.length, 0);
   });
 }
 
@@ -1265,7 +1356,7 @@ for (const kind of ['contact','configurator']) {
     assert.equal(page.form.controls.reduce((n,f)=>n+(f.focusCalls?.length||0),0),0);
     await page.form.emit('submit').promise;
     assert.equal(page.fetchCalls.length,2,'One additional POST only after explicit second submit');
-    assert.equal(page.window.dataLayer.length,1);
+    assert.equal(page.window.dataLayer.length,0);
     assert.equal(page.fields.privacy.checked,false);
     assert.equal(page.form.listeners.get('submit').length,1);
     assert.equal(page.window.scrollCalls.length,0);
