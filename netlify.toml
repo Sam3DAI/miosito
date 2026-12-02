@@ -2,9 +2,9 @@
   command = "npm run build"
   publish = "_site"
 
-# First release: retain the monitor source, but deploy no server functions.
+# Publish only the two independent ACQ01 monitoring functions.
 [functions]
-  directory = "netlify/functions-disabled"
+  directory = "netlify/functions-acq01-monitor"
 
 [[headers]]
   for = "/*"
