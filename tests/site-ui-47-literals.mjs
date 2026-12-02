@@ -4,6 +4,7 @@ import path from "node:path";
 import { readGitBlobBuffer } from "./git-binary-reader.mjs";
 import { beforeMobileHover47R1, assertMobileHoverSources47R1 } from "./mobile-hover-47r1.mjs";
 import { beforeInputModality47R2, assertInputSources47R2 } from "./input-modality-47r2.mjs";
+import { beforeOfflineConsentMarkup } from "./offline-consent-literals.mjs";
 
 export const uiLiterals47 = JSON.parse(fs.readFileSync(new URL("./site-ui-47-literals.json", import.meta.url), "utf8"));
 const lf = value => value.replace(/\r\n/g, "\n");
@@ -40,7 +41,7 @@ export function beforeUi47Literals(file, input) {
 export function assertUi47Delta(file, input, baseline) {
   const edits = uiLiterals47.edits[file];
   assert.ok(edits?.length, file + ": no implicit file-wide UI exception");
-  const old = lf(baseline), current = beforeInputModality47R2(file, input);
+  const old = lf(baseline), current = beforeInputModality47R2(file, beforeOfflineConsentMarkup(file, input));
   let expected = old;
   for (const edit of edits) {
     assert.ok(edit.before && edit.after && edit.before !== edit.after, file + ": non-empty bounded change");

@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import {readGitBlobBuffer} from './git-binary-reader.mjs';
+import {beforeOfflineConsentMarkup} from './offline-consent-literals.mjs';
 const lf=x=>String(x).replaceAll('\r\n','\n');
 const sha=x=>crypto.createHash('sha256').update(x).digest('hex');
 const literalText=fs.readFileSync(new URL('./local-media50r1-literals.json',import.meta.url),'utf8');
@@ -22,7 +23,7 @@ export function beforeAcquisitionCsp(file,input){
  return text.replace(cspAfterAcquisition,cspBeforeAcquisition);
 }
 export function beforeLocalMedia50R1(file,input){
- let text=beforeAcquisitionCsp(file,input);
+ let text=beforeAcquisitionCsp(file,beforeOfflineConsentMarkup(file,input));
  for(const edit of [...(media50r1.edits[file]||[])].reverse()){
   // No wildcard stripping: an unknown change survives and fails the old oracle.
   if(edit.before.includes(edit.after) && text.includes(edit.before))continue;
@@ -37,7 +38,7 @@ export function assertMediaDelta50R1(file,current,baseline){
   assert.equal(expected.split(edit.before).length,2,file+': unique old media literal');
   expected=expected.replace(edit.before,edit.after);
  }
- assert.equal(beforeAcquisitionCsp(file,current),expected,file+': only reviewed media/CSP/privacy changes');
+ assert.equal(beforeAcquisitionCsp(file,beforeOfflineConsentMarkup(file,current)),expected,file+': only reviewed media/CSP/privacy changes');
  assert.equal(beforeLocalMedia50R1(file,current),lf(baseline),file+': exact inverse');
 }
 export function assertMediaFile50R1(file,bytes){

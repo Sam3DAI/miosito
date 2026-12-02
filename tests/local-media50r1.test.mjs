@@ -4,8 +4,28 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {readGitBlobBuffer} from './git-binary-reader.mjs';
+import {assertOfflineConsentMarkup,beforeOfflineConsentMarkup,offlineConsentMarkup} from './offline-consent-literals.mjs';
 import {media50r1,mediaAssets50r1,mediaFiles50r1,beforeAcquisitionCsp,beforeLocalMedia50R1,assertMediaDelta50R1,assertMediaFile50R1,assertMediaSources50R1,assertNoCloudinary50R1,isMediaProduct50R1} from './local-media50r1.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
+test('ACQ01 requires the exact consent UI and disclosure while preserving unrelated changes for older oracles',()=>{
+ assertOfflineConsentMarkup(root);
+ const unrelated='\n<!-- UNREVIEWED_ACQ01_CHANGE -->\n';
+ for(const [file,hunks] of Object.entries(offlineConsentMarkup.edits)){
+  const old=readGitBlobBuffer(offlineConsentMarkup.baseline,file,root).buffer.toString('utf8').replaceAll('\r\n','\n');
+  const current=fs.readFileSync(path.join(root,file),'utf8').replaceAll('\r\n','\n');
+  assert.equal(beforeOfflineConsentMarkup(file,current+unrelated),old+unrelated);
+  assert.equal(beforeOfflineConsentMarkup(file,current.replaceAll('\n','\r\n')),old);
+  assert.equal(beforeOfflineConsentMarkup(file,old),old);
+  for(const {before,after} of hunks){
+   for(const changed of [before,after+after,after+unrelated]){
+    const mutation=current.replace(after,changed);
+    assert.notEqual(mutation,current);
+    assert.notEqual(beforeOfflineConsentMarkup(file,mutation),old);
+   }
+  }
+  assert.equal(beforeOfflineConsentMarkup(file+'.unrelated',current),current);
+ }
+});
 test('50R1 complete exact source/metadata/media gate',()=>assert.equal(assertMediaSources50R1(root).result,'PASS'));
 for(const file of Object.keys(media50r1.edits))test('50R1 rejects an unrelated mutation: '+file,()=>{
  const original=readGitBlobBuffer(media50r1.baseline,file,root).buffer;
