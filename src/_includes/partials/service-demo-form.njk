@@ -10,9 +10,9 @@
       <input type="hidden" name="form-name" value="{{ demo.name }}">
       <input type="hidden" name="lead_source" value="{{ demo.source }}">
       <input type="hidden" name="lead_id" value="">
-      <input type="hidden" name="gclid" value="" disabled>
-      <input type="hidden" name="gbraid" value="" disabled>
-      <input type="hidden" name="wbraid" value="" disabled>
+      <input type="hidden" name="gclid" value="">
+      <input type="hidden" name="gbraid" value="">
+      <input type="hidden" name="wbraid" value="">
       <input type="hidden" name="services[]" value="{{ demo.service }}">
       <input type="hidden" name="project_type" value="{{ demo.service }}">
       <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="visually-hidden" aria-hidden="true">
@@ -44,7 +44,6 @@
         <label for="sd-privacy">Ho letto l’<a href="/privacy-policy" rel="nofollow">informativa privacy</a> *</label>
       </div>
       <span id="sd-privacy-error" class="service-demo-error" aria-live="polite"></span>
-      {% include "partials/offline-ads-consent.njk" %}
       <button type="submit" class="button button--submit button--quote" data-cta-role="quote">Invia richiesta</button>
       <p id="service-demo-status" class="service-demo-error" role="alert" tabindex="-1" hidden></p>
     </form>

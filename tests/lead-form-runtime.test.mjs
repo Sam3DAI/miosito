@@ -250,7 +250,6 @@ class FakeHTMLFormElement extends FakeElement {
   }
 
   querySelector(selector) {
-    if (selector === '[data-offline-ads-consent]') return this.offlineDisclosure || null;
     if (selector === 'input[type="hidden"][name="lead_id"]') {
       return this.controls.find((control) => control.type === "hidden" && control.name === "lead_id") || null;
     }
@@ -300,12 +299,9 @@ class FakeFormData {
   }
 
   set(key, value) {
-    this.delete(key);
-    this.append(key, value);
-  }
-
-  delete(key) {
-    this.entries = this.entries.filter(([entryKey]) => entryKey !== String(key));
+    const normalized = String(key);
+    this.entries = this.entries.filter(([entryKey]) => entryKey !== normalized);
+    this.append(normalized, value);
   }
 
   forEach(callback) {
@@ -393,17 +389,7 @@ function makeRuntimeForm(document, profile) {
   addControl(form, { name: "form-name", type: "hidden", value: profile.formName });
   addControl(form, { name: "lead_source", type: "hidden", value: profile.leadSource });
   const leadId = addControl(form, { name: "lead_id", type: "hidden", value: "" });
-  const clickFields = Object.fromEntries(["gclid", "gbraid", "wbraid", "ads_offline_consent"].map((name) => {
-    const control = addControl(form, { name, type: "hidden", value: "" });
-    control.disabled = true;
-    return [name, control];
-  }));
-  const offlineChoice = addControl(form, { type: "checkbox", id: "ads-offline-choice" });
-  offlineChoice.disabled = true;
-  const offlineDisclosure = new FakeElement("div", document);
-  offlineDisclosure.hidden = true;
-  offlineDisclosure.querySelector = (selector) => selector === '[data-offline-ads-choice]' ? offlineChoice : null;
-  form.offlineDisclosure = offlineDisclosure;
+  const clickFields = Object.fromEntries(["gclid", "gbraid", "wbraid"].map((name) => [name, addControl(form, { name, type: "hidden", value: "" })]));
   addControl(form, { name: "_honey", type: "text", value: "" });
 
   for (const [name, value] of Object.entries(profile.pii)) {
@@ -420,7 +406,7 @@ function makeRuntimeForm(document, profile) {
   privacy.checked = true;
   const submitButton = addControl(form, { tag: "button", type: "submit" });
   const statusElement = makeControl(document, { tag: "p", id: `${profile.key}-status` });
-  return { form, leadId, clickFields, offlineChoice, offlineDisclosure, submitButton, statusElement };
+  return { form, leadId, clickFields, submitButton, statusElement };
 }
 
 function nextUuidFactory() {
@@ -431,15 +417,15 @@ function nextUuidFactory() {
   };
 }
 
-function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = "", sessionStorage = new FakeStorage() } = {}) {
+function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = "" } = {}) {
   const document = new FakeDocument();
   const runtimeForm = makeRuntimeForm(document, profile);
+  const sessionStorage = new FakeStorage();
   const localStorage = new FakeStorage();
   const fetchCalls = [];
   const successCalls = [];
   const errorCalls = [];
   const hookCalls = { persist: 0, clear: 0 };
-  const windowEvents = new EventTarget();
 
   const window = {
     document,
@@ -448,8 +434,6 @@ function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = 
     localStorage,
     location: { search, pathname: "/", href: `https://local.invalid/${search}` },
     crypto: { randomUUID: nextUuidFactory() },
-    addEventListener: windowEvents.addEventListener.bind(windowEvents),
-    dispatchEvent: windowEvents.dispatchEvent.bind(windowEvents),
     dataLayer: [],
     fetch: (...args) => {
       assert.equal(args[0], "/", "runtime test blocks every non-local submission target");
@@ -475,7 +459,6 @@ function createRuntimeEnvironment(profile, { fetchImpl, onLine = true, search = 
     FormData: FakeFormData,
     URL,
     URLSearchParams,
-    Event,
     Uint8Array,
     console,
     setTimeout,
@@ -518,11 +501,11 @@ function parseRequestBody(call) {
   return new URLSearchParams(call.options.body);
 }
 
-// Integrate the form helper with the consent runtime using synthetic fetch responses.
+//50: integrate the unmodified helper with the consent runtime. No provider exists
+// in this fixture: every form request terminates in its synthetic fetch stub.
 function attachConsent50(env) {
   const scripts=[];
   env.document.currentScript={dataset:{measurementMode:'gtm-verified',ga4Id:'G-VW0JHKW0ZW',adsId:'AW-17512988470',gtmId:'GTM-MBBDZZFT'}};
-  env.document.selectorMap.set('script[src="/js/consent-basic50.js"][data-measurement-mode="gtm-verified"][data-ga4-id]',env.document.currentScript);
   env.document.cookie='';
   env.document.head={appendChild(script){scripts.push(script);}};
   env.window.location.hostname='fixture.invalid';
@@ -532,218 +515,23 @@ function attachConsent50(env) {
 }
 
 for(const profile of profiles) {
-  test(`${profile.formName}: a 2xx before consent preserves delivery without queuing telemetry`, async () => {
-    const env = createRuntimeEnvironment(profile);
-    const scripts = attachConsent50(env);
-    env.bind();
-    await env.form.emit('submit').promise;
-    assert.equal(scripts.length, 0);
-    assert.equal(formPostAcceptedEvents(env).length, 0);
-    assertNoLeadConversion(env);
-    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-    assert.equal(scripts.length, 1);
-    assert.equal(formPostAcceptedEvents(env).length, 0);
-    assertNoLeadConversion(env);
-    assert.equal(env.fetchCalls.length, 1);
-    assert.equal(env.successCalls.length, 1);
-    assert.equal(env.form.dataset.deliveryState, 'SUCCEEDED');
+  test(`50 ${profile.formName}: real helper success before consent is local-only, no PII/event mutation/replay`,async()=>{
+    const env=createRuntimeEnvironment(profile);const scripts=attachConsent50(env);env.bind();
+    await env.form.emit('submit').promise;assert.equal(env.fetchCalls.length,1);assert.equal(env.successCalls.length,1);assert.equal(scripts.length,0);
+    const original=env.window.dataLayer.find(row=>row?.event==='solvex_lead_success');assert(original);
+    assert.deepEqual(Object.keys(original).sort(),['event','form_name','lead_id','lead_source']);
+    const snapshot=env.window.dataLayer[env.window.dataLayer.indexOf(original)-1];assert.equal(snapshot.solvex_event_statistics,false);assert.equal(snapshot.solvex_event_marketing,false);
+    for(const value of Object.values(profile.pii))assert.equal(JSON.stringify(env.window.dataLayer).includes(value),false);
+    env.window.SolveXConsent50.apply({analytics:true,ads:true});assert.equal(scripts.length,1);assert.equal(env.window.dataLayer.includes(original),false);
+    assert.equal(env.successCalls.length,1);assert.equal(env.form.dataset.deliveryState,'SUCCEEDED');assert.equal(env.fetchCalls.length,1);
   });
   test(`50 ${profile.formName}: error and pending double click never create a retrospective conversion`,async()=>{
     const response=deferred();const env=createRuntimeEnvironment(profile,{fetchImpl:()=>response.promise});const scripts=attachConsent50(env);env.bind();
     const first=env.form.emit('submit');await env.form.emit('submit').promise;assert.equal(env.fetchCalls.length,1);
     env.window.SolveXConsent50.apply({analytics:true,ads:false});response.resolve({ok:false,status:500});await first.promise;
-    assert.equal(scripts.length, 1);
-    assert.equal(formPostAcceptedEvents(env).length, 0);
-    assert.equal(formErrorEvents(env).length, 0);
-    assertNoLeadConversion(env);
-    assert.equal(env.form.resetCount, 0);
-    assert.equal(env.successCalls.length, 0);
+    assert.equal(scripts.length,1);assert.equal(env.window.dataLayer.some(row=>row?.event==='solvex_lead_success'),false);assert.equal(env.form.resetCount,0);assert.equal(env.successCalls.length,0);
   });
 }
-
-function formTelemetry(env, eventName) {
-  return env.window.dataLayer
-    .filter((row) => row?.[0] === 'event' && row[1] === eventName)
-    .map((row) => JSON.parse(JSON.stringify(row[2])));
-}
-
-function formPostAcceptedEvents(env) {
-  return formTelemetry(env, 'form_post_accepted');
-}
-
-function formErrorEvents(env) {
-  return formTelemetry(env, 'form_error');
-}
-
-function assertNoLeadConversion(env) {
-  const conversionEvents = ['solvex_lead_success', 'generate_lead', 'conversion', 'form_submit'];
-  assert.equal(env.window.dataLayer.some((row) => conversionEvents.includes(row?.event)
-    || (row?.[0] === 'event' && conversionEvents.includes(row[1]))), false);
-}
-
-test('2xx from all six forms sends bounded GA4 telemetry for HTTP acceptance only', async () => {
-  for (const profile of profiles) {
-    for (const ads of [false, true]) {
-      const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok: true, status: 204 }) });
-      attachConsent50(env);
-      env.window.SolveXConsent50.apply({ analytics: true, ads });
-      env.bind();
-      await env.form.emit('submit').promise;
-      assert.deepEqual(formPostAcceptedEvents(env), [{
-        send_to: 'G-VW0JHKW0ZW', form_name: profile.formName
-      }]);
-      assertNoLeadConversion(env);
-      assert.equal(env.fetchCalls.length, 1);
-      assert.equal(env.successCalls.length, 1);
-      assert.equal(env.form.resetCount, 1);
-      assert.equal(env.form.dataset.deliveryState, 'SUCCEEDED');
-    }
-  }
-});
-
-test('HTTP acceptance requires Statistics at submit and response, without later replay', async () => {
-  for (const [atSubmit, atResponse] of [[false, true], [true, false], [false, false], [true, true]]) {
-    const response = deferred();
-    const env = createRuntimeEnvironment(profiles[0], { fetchImpl: () => response.promise });
-    attachConsent50(env);
-    env.window.SolveXConsent50.apply({ analytics: atSubmit, ads: true });
-    env.bind();
-    const pending = env.form.emit('submit');
-    env.window.SolveXConsent50.apply({ analytics: atResponse, ads: true });
-    response.resolve({ ok: true, status: 200 });
-    await pending.promise;
-    assert.equal(formPostAcceptedEvents(env).length, Number(atSubmit && atResponse));
-    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-    assert.equal(formPostAcceptedEvents(env).length, Number(atSubmit && atResponse));
-    assert.equal(env.successCalls.length, 1);
-    assertNoLeadConversion(env);
-  }
-});
-
-test('duplicate local IDs preserve delivery but emit HTTP acceptance telemetry only once per session', async () => {
-  const env = createRuntimeEnvironment(profiles[0]);
-  attachConsent50(env);
-  env.window.SolveXConsent50.apply({ analytics: true, ads: false });
-  env.bind();
-  const firstLeadId = env.leadId.value;
-  await env.form.emit('submit').promise;
-  env.leadId.value = firstLeadId;
-  await env.form.emit('submit').promise;
-  assert.equal(formPostAcceptedEvents(env).length, 1);
-  assert.equal(env.successCalls.length, 2);
-
-  const reloaded = createRuntimeEnvironment(profiles[0], { sessionStorage: env.sessionStorage });
-  attachConsent50(reloaded);
-  reloaded.window.SolveXConsent50.apply({ analytics: true, ads: false });
-  reloaded.bind();
-  reloaded.leadId.value = firstLeadId;
-  await reloaded.form.emit('submit').promise;
-  assert.equal(reloaded.successCalls.length, 1);
-  assert.equal(formPostAcceptedEvents(reloaded).length, 0);
-  assertNoLeadConversion(env);
-  assertNoLeadConversion(reloaded);
-});
-
-test('commercial form errors send one bounded GA4-only event per failed attempt across the six forms', async () => {
-  for (const profile of profiles) {
-    const cases = [
-      ['OFFLINE', { onLine: false }],
-      ['DELIVERY_UNKNOWN', { fetchImpl: async () => { throw Error('SYNTHETIC_PRIVATE_ERROR'); } }],
-      ['HTTP_ERROR', { fetchImpl: async () => ({ ok: false, status: 500 }) }]
-    ];
-    for (const [errorKind, options] of cases) {
-      const env = createRuntimeEnvironment(profile, options);
-      attachConsent50(env);
-      env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-      env.bind();
-      await env.form.emit('submit').promise;
-      assert.deepEqual(formErrorEvents(env), [{
-        send_to: 'G-VW0JHKW0ZW', form_name: profile.formName, error_kind: errorKind
-      }]);
-      assert.equal(env.form.dataset.deliveryState, errorKind);
-      assert.equal(env.fetchCalls.length, errorKind === 'OFFLINE' ? 0 : 1);
-      assert.equal(env.successCalls.length, 0);
-      assert.equal(env.form.resetCount, 0);
-    }
-  }
-});
-
-test('commercial form errors require Statistics both at submit and when emitting', async () => {
-  for (const [consentAtSubmit, consentAtResponse] of [[false, true], [true, false], [false, false], [true, true]]) {
-    const response = deferred();
-    const env = createRuntimeEnvironment(profiles[0], { fetchImpl: () => response.promise });
-    attachConsent50(env);
-    env.window.SolveXConsent50.apply({ analytics: consentAtSubmit, ads: true });
-    env.bind();
-    const pending = env.form.emit('submit');
-    await env.form.emit('submit').promise;
-    assert.equal(env.fetchCalls.length, 1);
-    env.window.SolveXConsent50.apply({ analytics: consentAtResponse, ads: true });
-    response.resolve({ ok: false, status: 500 });
-    await pending.promise;
-    assert.equal(formErrorEvents(env).length, Number(consentAtSubmit && consentAtResponse));
-    env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-    assert.equal(formErrorEvents(env).length, Number(consentAtSubmit && consentAtResponse));
-  }
-});
-
-test('unknown form names and an unavailable GA4 destination are dropped', async () => {
-  for (const [profile, configure] of [
-    [{ ...profiles[0], formName: 'synthetic@example.test' }, () => {}],
-    [profiles[0], (env) => env.document.selectorMap.clear()],
-    [profiles[0], (env) => { env.document.currentScript.dataset.ga4Id = 'AW-17512988470'; }]
-  ]) {
-    for (const ok of [false, true]) {
-      const env = createRuntimeEnvironment(profile, { fetchImpl: async () => ({ ok, status: ok ? 200 : 500 }) });
-      attachConsent50(env);
-      env.window.SolveXConsent50.apply({ analytics: true, ads: true });
-      configure(env);
-      env.bind();
-      await env.form.emit('submit').promise;
-      assert.equal(formPostAcceptedEvents(env).length, 0);
-      assert.equal(formErrorEvents(env).length, 0);
-      assert.equal(env.errorCalls.length, Number(!ok));
-      assert.equal(env.successCalls.length, Number(ok));
-      assertNoLeadConversion(env);
-    }
-  }
-});
-
-test('invalid input, successful delivery and an unavailable collector preserve existing form behavior', async () => {
-  const valid = createRuntimeEnvironment(profiles[0]);
-  attachConsent50(valid);
-  valid.window.SolveXConsent50.apply({ analytics: true, ads: false });
-  valid.bind();
-  await valid.form.emit('submit').promise;
-  assert.equal(formErrorEvents(valid).length, 0);
-  assert.equal(formPostAcceptedEvents(valid).length, 1);
-  assertNoLeadConversion(valid);
-  assert.equal(valid.successCalls.length, 1);
-
-  const invalid = createRuntimeEnvironment(profiles[0]);
-  attachConsent50(invalid);
-  invalid.window.SolveXConsent50.apply({ analytics: true, ads: false });
-  invalid.bind(() => false);
-  await invalid.form.emit('submit').promise;
-  assert.equal(formErrorEvents(invalid).length, 0);
-  assert.equal(invalid.fetchCalls.length, 0);
-
-  valid.window.gtag = () => { throw Error('Collector unavailable'); };
-  await valid.form.emit('submit').promise;
-  assert.equal(valid.form.dataset.deliveryState, 'SUCCEEDED');
-  assert.equal(valid.successCalls.length, 2);
-  assert.equal(valid.submitButton.hasAttribute('disabled'), false);
-
-  const failed = createRuntimeEnvironment(profiles[0], { fetchImpl: async () => ({ ok: false, status: 500 }) });
-  attachConsent50(failed);
-  failed.window.SolveXConsent50.apply({ analytics: true, ads: false });
-  failed.bind();
-  failed.window.gtag = () => { throw Error('Collector unavailable'); };
-  await failed.form.emit('submit').promise;
-  assert.equal(failed.form.dataset.deliveryState, 'HTTP_ERROR');
-  assert.equal(failed.errorCalls.length, 1);
-  assert.equal(failed.submitButton.hasAttribute('disabled'), false);
-});
 
 function createServiceAdapterEnvironment(profile, options) {
   const env = createRuntimeEnvironment(profile, options);
@@ -795,7 +583,7 @@ for (const profile of serviceProfiles) {
     const firstId = env.leadId.value;
     await env.form.emit("submit").promise;
     assert.equal(env.fetchCalls.length, 1);
-    assert.equal(env.window.dataLayer.length, 0);
+    assert.equal(env.window.dataLayer.length, 1);
     assert.equal(env.success.hidden, false);
     assert.equal(env.document.activeElement, env.success);
     assert.notEqual(env.leadId.value, firstId);
@@ -1048,7 +836,7 @@ for (const profile of profiles) {
     assert.match(env.statusElement.textContent, /offline/i);
   });
 
-  test(`${profile.formName}: denied Statistics and Marketing still allow one mocked 200`, async () => {
+  test(`${profile.formName}: denied statistics/ads still allow one mocked 200 and one four-key PII-free event`, async () => {
     const env = createRuntimeEnvironment(profile);
     assert.equal(env.window.__analyticsConsentGranted, false);
     assert.equal(env.window.__adsConsentGranted, false);
@@ -1075,14 +863,21 @@ for (const profile of profiles) {
     });
 
     const body = parseRequestBody(call);
-    assertNoOfflineAdsFields(body);
+    for (const key of ['gclid','gbraid','wbraid']) assert.equal(body.get(key), '', 'Denied Marketing: no click ID in synthetic request');
     assert.deepEqual(body.getAll("form-name"), [profile.formName]);
     assert.deepEqual(body.getAll("lead_source"), [profile.leadSource]);
     assert.deepEqual(body.getAll("lead_id"), [submittedLeadId]);
     assert.deepEqual(body.getAll("services[]"), profile.services);
     for (const [name, value] of Object.entries(profile.pii)) assert.equal(body.get(name), value);
 
-    assert.equal(env.window.dataLayer.length, 0);
+    const leadEvents = env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success");
+    assert.equal(leadEvents.length, 1);
+    assert.deepEqual(Object.keys(leadEvents[0]).sort(), ["event", "form_name", "lead_id", "lead_source"]);
+    assert.equal(leadEvents[0].lead_id, submittedLeadId);
+    assert.equal(leadEvents[0].form_name, profile.formName);
+    assert.equal(leadEvents[0].lead_source, profile.leadSource);
+    const eventJson = JSON.stringify(leadEvents[0]);
+    for (const sentinel of Object.values(profile.pii).concat(profile.services)) assert.equal(eventJson.includes(sentinel), false, `PII leaked into dataLayer: ${sentinel}`);
 
     assert.equal(env.form.dataset.deliveryState, "SUCCEEDED");
     assert.equal(env.form.resetCount, 1);
@@ -1148,7 +943,7 @@ for (const profile of profiles) {
     await retrySubmission.promise;
 
     assert.equal(env.form.dataset.deliveryState, "SUCCEEDED");
-    assert.equal(env.window.dataLayer.length, 0);
+    assert.equal(env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success").length, 1);
     assert.equal(env.form.resetCount, 1);
   });
 
@@ -1168,155 +963,53 @@ for (const profile of profiles) {
     await firstSubmission.promise;
     assert.equal(env.fetchCalls.length, 1);
     assert.equal(env.form.resetCount, 1);
-    assert.equal(env.window.dataLayer.length, 0);
+    assert.equal(env.window.dataLayer.filter((entry) => entry?.event === "solvex_lead_success").length, 1);
   });
-}
-
-const offlineAdsFields = ["gclid", "gbraid", "wbraid", "ads_offline_consent"];
-
-function assertNoOfflineAdsFields(body) {
-  for (const name of offlineAdsFields) assert.equal(body.has(name), false, name);
-}
-
-function setMarketingPreference(env, ads, analytics = false) {
-  env.localStorage.setItem("cookieconsent_prefs", JSON.stringify({ analytics, ads, version: "basic50-v1" }));
-  env.window.SolveXConsent50.apply({ analytics, ads });
-  if (ads) env.window.__persistAdParams();
-  else env.window.__clearAdParams();
-}
-
-function chooseOfflineMeasurement(env, checked = true) {
-  env.offlineChoice.checked = checked;
-  env.offlineChoice.emit("change", { isTrusted: true });
-}
-
-function makeOfflineAdsEnv(profile, search = "?gclid=G-MiXeD_1&gbraid=B-CLICK&wbraid=W-CLICK") {
-  const env = createRuntimeEnvironment(profile, { search });
-  attachConsent50(env);
-  env.evaluateAttribution();
-  setMarketingPreference(env, true);
-  return env;
 }
 
 for (const profile of profiles) {
-  test(`${profile.formName}: explicit offline choice sends one case-preserved GCLID and one marker`, async () => {
-    const env = makeOfflineAdsEnv(profile);
-    assert.equal(env.offlineDisclosure.hidden, true, "attribution script alone cannot reveal offline consent");
-    const nativeData = new FakeFormData(env.form);
-    assertNoOfflineAdsFields(new URLSearchParams(nativeData.entries));
-
+  test(`${profile.formName}: Marketing consent persists click IDs and includes them once`, async () => {
+    const env = createRuntimeEnvironment(profile, { search: "?gclid=G-CLICK&gbraid=B-CLICK&wbraid=W-CLICK" });
+    env.evaluateAttribution();
+    env.window.__adsConsentGranted = true;
+    env.window.__persistAdParams();
     env.bind();
-    assert.equal(env.offlineDisclosure.hidden, false);
-    assert.equal(env.offlineChoice.checked, false);
-    chooseOfflineMeasurement(env);
-    for (const name of offlineAdsFields) {
-      env.clickFields[name].disabled = false;
-      env.clickFields[name].value = "UNTRUSTED-DOM-VALUE";
-    }
 
-    await env.form.emit("submit").promise;
+    const submission = env.form.emit("submit");
+    await submission.promise;
     const body = parseRequestBody(env.fetchCalls[0]);
-    assert.deepEqual(body.getAll("gclid"), ["G-MiXeD_1"]);
-    assert.deepEqual(body.getAll("ads_offline_consent"), ["google_ads_offline_gclid_v1"]);
-    for (const name of ["gbraid", "wbraid"]) assert.equal(body.has(name), false);
-    for (const [name, expected] of [["gclid", "G-MiXeD_1"], ["gbraid", "B-CLICK"], ["wbraid", "W-CLICK"]]) {
+    assert.deepEqual(body.getAll("gclid"), ["G-CLICK"]);
+    assert.deepEqual(body.getAll("gbraid"), ["B-CLICK"]);
+    assert.deepEqual(body.getAll("wbraid"), ["W-CLICK"]);
+    for (const [name, expected] of [["gclid", "G-CLICK"], ["gbraid", "B-CLICK"], ["wbraid", "W-CLICK"]]) {
       assert.equal(env.sessionStorage.getItem(name), expected);
-      assert.equal(env.clickFields[name].value, "");
+      assert.equal(env.clickFields[name].value, expected, `${name} must be restored after the success reset`);
     }
-    assert.equal(env.offlineChoice.checked, false);
-    assert.equal(env.successCalls.length, 1);
-    assertNoLeadConversion(env);
-    assert.doesNotMatch(JSON.stringify(env.window.dataLayer), /G-MiXeD_1|google_ads_offline_gclid_v1/);
-
-    await env.form.emit("submit").promise;
-    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[1]));
   });
 
-  test(`${profile.formName}: Marketing withdrawal clears browser click IDs and the offline selection`, async () => {
-    const env = makeOfflineAdsEnv(profile);
-    env.bind();
-    chooseOfflineMeasurement(env);
-    for (const name of ["gclid", "gbraid", "wbraid"]) env.localStorage.setItem(name, "STALE-LEGACY-VALUE");
-    setMarketingPreference(env, false);
-    assert.equal(env.offlineDisclosure.hidden, true);
-    assert.equal(env.offlineChoice.checked, false);
-    assert.equal(env.offlineChoice.disabled, true);
-
-    await env.form.emit("submit").promise;
-    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
+  test(`${profile.formName}: denied Marketing consent clears click IDs before submission`, async () => {
+    const env = createRuntimeEnvironment(profile, { search: "?gclid=G-URL&gbraid=B-URL&wbraid=W-URL" });
+    env.evaluateAttribution();
     for (const name of ["gclid", "gbraid", "wbraid"]) {
+      env.sessionStorage.setItem(name, `${name}-SESSION-LEAK`);
+      env.localStorage.setItem(name, `${name}-LOCAL-LEAK`);
+      env.clickFields[name].value = `${name}-FIELD-LEAK`;
+    }
+    env.window.__adsConsentGranted = false;
+    env.window.__persistAdParams();
+    env.bind();
+
+    const submission = env.form.emit("submit");
+    await submission.promise;
+    const body = parseRequestBody(env.fetchCalls[0]);
+    for (const name of ["gclid", "gbraid", "wbraid"]) {
+      assert.deepEqual(body.getAll(name), [""]);
       assert.equal(env.sessionStorage.getItem(name), null);
       assert.equal(env.localStorage.getItem(name), null);
+      assert.equal(env.clickFields[name].value, "");
     }
-    assert.equal(env.successCalls.length, 1);
   });
 }
-
-test("offline proof requires explicit selection and a readable current Marketing choice", async () => {
-  const scenarios = [
-    { change() {} },
-    { change(env) { env.offlineChoice.checked = true; env.offlineChoice.emit("change"); } },
-    { change(env) { chooseOfflineMeasurement(env); chooseOfflineMeasurement(env, false); } },
-    { change(env) { chooseOfflineMeasurement(env); env.localStorage.removeItem("cookieconsent_prefs"); } },
-    { change(env) { chooseOfflineMeasurement(env); env.localStorage.getItem = () => { throw Error("Storage blocked"); }; } },
-    { change(env) { chooseOfflineMeasurement(env); env.sessionStorage.setItem("gclid", "NEW-DIFFERENT-CLICK"); } },
-    { search: "?gclid=bad%20value", change(env) { chooseOfflineMeasurement(env); } },
-    { search: "?gbraid=B-CLICK&wbraid=W-CLICK", change(env) { chooseOfflineMeasurement(env); } }
-  ];
-  for (const { search, change } of scenarios) {
-    const env = makeOfflineAdsEnv(profiles[0], search);
-    env.bind();
-    change(env);
-    await env.form.emit("submit").promise;
-    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
-    assert.equal(env.successCalls.length, 1);
-  }
-});
-
-test("Marketing regrant and cross-tab preference updates require a new explicit per-form choice", async () => {
-  for (const update of [
-    (env) => { setMarketingPreference(env, false); setMarketingPreference(env, true); },
-    (env) => env.window.dispatchEvent(Object.assign(new Event("storage"), { key: "cookieconsent_prefs" }))
-  ]) {
-    const env = makeOfflineAdsEnv(profiles[0]);
-    env.bind();
-    chooseOfflineMeasurement(env);
-    update(env);
-    assert.equal(env.offlineChoice.checked, false);
-    await env.form.emit("submit").promise;
-    assertNoOfflineAdsFields(parseRequestBody(env.fetchCalls[0]));
-    assert.equal(env.successCalls.length, 1);
-  }
-});
-
-test("withdrawal after dispatch prevents offline evidence on a deliberate retry", async () => {
-  const firstResponse = deferred();
-  let attempt = 0;
-  const env = createRuntimeEnvironment(profiles[0], {
-    search: "?gclid=G-CLICK",
-    fetchImpl: () => (++attempt === 1 ? firstResponse.promise : Promise.resolve({ ok: true, status: 200 }))
-  });
-  attachConsent50(env);
-  env.evaluateAttribution();
-  setMarketingPreference(env, true);
-  env.bind();
-  chooseOfflineMeasurement(env);
-
-  const pending = env.form.emit("submit");
-  const firstBody = parseRequestBody(env.fetchCalls[0]);
-  assert.equal(firstBody.get("ads_offline_consent"), "google_ads_offline_gclid_v1");
-  setMarketingPreference(env, false);
-  firstResponse.reject(Error("Synthetic transport loss"));
-  await pending.promise;
-  assert.equal(env.fetchCalls.length, 1);
-  assert.equal(env.form.dataset.deliveryState, "DELIVERY_UNKNOWN");
-
-  await env.form.emit("submit").promise;
-  const retryBody = parseRequestBody(env.fetchCalls[1]);
-  assertNoOfflineAdsFields(retryBody);
-  assert.equal(retryBody.get("lead_id"), firstBody.get("lead_id"));
-  assert.equal(env.successCalls.length, 1);
-});
 
 test("contattaci.js binds the exact contract and validates the enhanced multi-select", () => {
   const page = evaluatePageBinding("contact");
@@ -1476,7 +1169,7 @@ for (const kind of ['contact','configurator']) {
     assert.equal(page.form.controls.reduce((n,f)=>n+(f.focusCalls?.length||0),0),0);
     await page.form.emit('submit').promise;
     assert.equal(page.fetchCalls.length,2,'One additional POST only after explicit second submit');
-    assert.equal(page.window.dataLayer.length,0);
+    assert.equal(page.window.dataLayer.length,1);
     assert.equal(page.fields.privacy.checked,false);
     assert.equal(page.form.listeners.get('submit').length,1);
     assert.equal(page.window.scrollCalls.length,0);

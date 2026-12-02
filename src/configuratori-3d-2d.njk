@@ -219,9 +219,9 @@ twitter:
         <input type="hidden" name="form-name" value="mini-demo-configuratori">
         <input type="hidden" name="lead_source" value="configuratori_3d">
         <input type="hidden" name="lead_id" value="">
-        <input type="hidden" id="mini_gclid_field" name="gclid" value="" disabled>
-        <input type="hidden" id="mini_gbraid_field" name="gbraid" value="" disabled>
-        <input type="hidden" id="mini_wbraid_field" name="wbraid" value="" disabled>
+        <input type="hidden" id="mini_gclid_field" name="gclid" value="">
+        <input type="hidden" id="mini_gbraid_field" name="gbraid" value="">
+        <input type="hidden" id="mini_wbraid_field" name="wbraid" value="">
         <input type="hidden" name="services[]" value="Configuratori Web 2D/3D">
         <input type="text" name="_honey" tabindex="-1" autocomplete="off" class="honeypot-field">
         <p id="mini-form-legend" class="visually-hidden">Compila i campi obbligatori per richiedere una demo pertinente al tuo progetto.</p>
@@ -269,7 +269,6 @@ twitter:
           <label for="mf_privacy">Ho letto l’<a href="/privacy-policy" rel="nofollow">informativa privacy</a> *</label>
         </div>
         <span id="mf_privacy_err" class="error-message" role="alert" aria-live="assertive"></span>
-        {% include "partials/offline-ads-consent.njk" %}
 
         <button type="submit" class="button button--submit button--quote" data-cta-role="quote">Invia richiesta</button>
         <p id="mini-submit-status" class="error-message submit-status" role="alert" aria-live="assertive" tabindex="-1" hidden></p>
