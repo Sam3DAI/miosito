@@ -147,7 +147,9 @@ export function createPulse({
       }
     } else {
       const store = await scopedStore(openStore, OUTBOX_STORE, fetch);
-      ({ status } = await alertCycle({ store, observeFreshness: async () => github, readPublic: async () => site, prepareSender, clock: now }));
+      // GitHub cron gaps remain visible in checks.github without opening incidents.
+      ({ status } = await alertCycle({ store, observeFreshness: async () => github, readPublic: async () => site,
+        prepareSender, clock: now, notifyMissingSchedule: false }));
     }
     const checks = summarize(github, site);
     const complete = (status === "OBSERVED" || normalCompletion.has(status))

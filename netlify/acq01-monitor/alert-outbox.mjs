@@ -201,7 +201,7 @@ function recordPublic(state, observation) {
 // Use a dedicated store namespace backed by the watcher’s existing
 // createBlobStateStore. Pass its owner-only prepareSender after qualification.
 export async function runAlertCycle({ store, prepareSender, observeFreshness = checkFreshness,
-  readWatcher, readPublic, clock = Date.now, qaMarker = null }) {
+  readWatcher, readPublic, clock = Date.now, qaMarker = null, notifyMissingSchedule = true }) {
   let snapshot = await store.read();
   let state = structuredClone(snapshot?.data ?? initialState());
   if (state.schema !== 1 || !Array.isArray(state.pending) || state.pending.length > MAX_PENDING) {
@@ -215,7 +215,7 @@ export async function runAlertCycle({ store, prepareSender, observeFreshness = c
   const notices = [];
   const checkedAt = iso(freshness.checkedAt);
   if (!state.lastObservedAt.freshness || Date.parse(checkedAt) > Date.parse(state.lastObservedAt.freshness)) {
-    const planned = planNotifications(state.freshness, freshness);
+    const planned = planNotifications(state.freshness, freshness, { notifyMissingSchedule });
     state.freshness = planned.nextState;
     state.lastObservedAt.freshness = checkedAt;
     notices.push(...planned.notifications);
@@ -232,7 +232,10 @@ export async function runAlertCycle({ store, prepareSender, observeFreshness = c
     notices.push(...recordPublic(state.publicSurface, publicSurface));
     state.lastObservedAt.publicSurface = publicSurface.checkedAt;
   }
-  const queued = new Map(state.pending.map((notice) => [notice.id, notice]));
+  // Suppress any old schedule-delay notices that have never been attempted.
+  const pending = notifyMissingSchedule ? state.pending
+    : state.pending.filter((notice) => !notice.id.startsWith("schedule/not_running/"));
+  const queued = new Map(pending.map((notice) => [notice.id, notice]));
   for (const notice of notices.map(collectNotice)) queued.set(notice.id, notice);
   if (queued.size <= MAX_PENDING) {
     state.pending = [...queued.values()];
@@ -241,6 +244,10 @@ export async function runAlertCycle({ store, prepareSender, observeFreshness = c
     // Drain the already recorded batch before accepting new observations.
     // Its checkpoints remain as they were so the next run can classify again.
     state = structuredClone(snapshot.data);
+    if (pending.length !== state.pending.length) {
+      state.pending = pending;
+      snapshot = await store.cas(snapshot, state);
+    }
   }
   if (state.pending.length === 0) return { status: "NO_TRANSITION" };
 

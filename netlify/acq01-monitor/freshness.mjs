@@ -193,19 +193,21 @@ function updateIncident(nextState, notifications, scope, category, observation) 
 
 // Persist the returned state and notices together, then deliver pending notices using their IDs.
 // An observation failure does not resolve an outstanding schedule incident.
-export function planNotifications(previousState, observation) {
+export function planNotifications(previousState, observation, { notifyMissingSchedule = true } = {}) {
   if (!observerFaults.has(observation.status) && !scheduleFaults.has(observation.status)
       && observation.status !== 'pending' && observation.status !== 'healthy') {
     throw new TypeError('Invalid freshness observation status.');
   }
   const nextState = { schedule: previousState?.schedule ?? null, observer: previousState?.observer ?? null };
   const notifications = [];
+  const scheduleFault = scheduleFaults.get(observation.status) ?? null;
+  if (!notifyMissingSchedule && nextState.schedule?.category === 'not_running') nextState.schedule = null;
   if (observerFaults.has(observation.status)) {
     updateIncident(nextState, notifications, 'observer', 'unavailable', observation);
   } else {
     updateIncident(nextState, notifications, 'observer', null, observation);
-    if (observation.status !== 'pending') {
-      updateIncident(nextState, notifications, 'schedule', scheduleFaults.get(observation.status) ?? null, observation);
+    if (observation.status !== 'pending' && (notifyMissingSchedule || scheduleFault !== 'not_running')) {
+      updateIncident(nextState, notifications, 'schedule', scheduleFault, observation);
     }
   }
   return { nextState, notifications };

@@ -10,6 +10,9 @@ const context = { site: { id: siteId, url: origin }, deploy: { published: true, 
 const env = { ACQ01_MONITOR_MODE: "observe", ACQ01_MONITOR_ORIGIN: origin,
   ACQ01_MONITOR_SITE_ID: siteId, ACQ01_MONITOR_HEARTBEAT: "yes" };
 const request = new Request(origin + HEARTBEAT_PATH);
+const publicOk = { public_site: { status: "PUBLIC_SITE_OK", paths: [] },
+  public_resource: { status: "PUBLIC_RESOURCE_OK", paths: [] },
+  public_forms: { status: "PUBLIC_FORM_STRUCTURE_OK", paths: [] } };
 
 function blobs() {
   const values = new Map();
@@ -41,7 +44,7 @@ function fixture(extra = {}) {
   let time = Date.parse("2026-12-02T00:00:00.000Z");
   const now = () => time;
   const observeFreshness = async () => ({ status: "missing", checkedAt: new Date(now()).toISOString() });
-  const observePublic = async () => ({ categories: { public_site: { status: "PUBLIC_SITE_OK", paths: [] }, public_resource: { status: "PUBLIC_RESOURCE_OK", paths: [] }, public_forms: { status: "PUBLIC_FORM_STRUCTURE_OK", paths: [] } } });
+  const observePublic = async () => ({ checkedAt: new Date(now()).toISOString(), categories: publicOk });
   const settings = { env, now, openStore: storage.openStore, observeFreshness, observePublic, ...extra };
   return { pulse: createPulse(settings), heartbeat: createHeartbeat(settings), storage, setTime: (value) => { time = value; }, now };
 }
@@ -219,6 +222,88 @@ test("expiry or an unaccepted QA alarm cannot cause a QA recovery to be sent", a
   assert.equal(messages.length, 0);
   lab.setTime(startedAt + 30 * 60_000);
   assert.equal((await lab.pulse(null, context)).qa, null);
+  assert.equal(messages.length, 0);
+});
+
+test("operational cron gap and recovery stay in diagnostics, while real failures still notify", async () => {
+  const messages = [];
+  let github = "missing";
+  let publicCategories = publicOk;
+  const lab = fixture({
+    env: { ...env, ACQ01_MONITOR_MODE: "alerts" },
+    observeFreshness: async ({ now }) => ({ status: github, checkedAt: new Date(now()).toISOString() }),
+    observePublic: async ({ now }) => ({ checkedAt: new Date(now()).toISOString(), categories: publicCategories }),
+    createSender: async () => async (message) => { messages.push(message.content); return { accepted: true }; }
+  });
+  const tick = async (githubStatus, categories = publicOk) => {
+    github = githubStatus;
+    publicCategories = categories;
+    lab.setTime(lab.now() + 15 * 60_000);
+    const result = await lab.pulse(null, context);
+    assert.equal(result.checks.github, githubStatus);
+    assert.equal(result.complete, true);
+    assert.equal((await lab.heartbeat(request, context)).status, 204);
+    return result.status;
+  };
+
+  for (const status of ["missing", "stale", "healthy"]) {
+    assert.equal(await tick(status), "NO_TRANSITION");
+  }
+  assert.equal(messages.length, 0);
+
+  await tick("failed");
+  assert.match(messages[0], /esecuzione automatica conclusa con errore/);
+  assert.equal(await tick("stale"), "NO_TRANSITION");
+  await tick("healthy");
+  assert.match(messages[1], /Rientro.*esecuzione automatica recente riuscita/);
+
+  await tick("stale", {
+    public_site: { status: "PUBLIC_SITE_FAILED", paths: ["/"] },
+    public_resource: { status: "PUBLIC_RESOURCE_FAILED", paths: ["/js/netlify-lead-form.js"] },
+    public_forms: { status: "PUBLIC_FORM_STRUCTURE_FAILED", paths: ["/contattaci"] }
+  });
+  assert.match(messages[2], /Sito SolveX/);
+  assert.match(messages[2], /Risorsa critica moduli/);
+  assert.match(messages[2], /struttura pubblica dei moduli/);
+  assert.doesNotMatch(messages[2], /GitHub/);
+  await tick("healthy");
+  assert.match(messages[3], /Rientro.*Sito SolveX/);
+  assert.doesNotMatch(messages[3], /GitHub/);
+
+  await tick("network_error");
+  assert.match(messages[4], /GitHub non raggiungibile/);
+  await tick("stale");
+  assert.match(messages[5], /Rientro.*verifica indipendente/);
+  assert.equal(messages.length, 6);
+});
+
+test("rollout drops queued obsolete cron notices without blocking a public alert", async () => {
+  const messages = [];
+  const lab = fixture({
+    env: { ...env, ACQ01_MONITOR_MODE: "alerts" },
+    observeFreshness: async ({ now }) => ({ status: "healthy", checkedAt: new Date(now()).toISOString() }),
+    createSender: async () => async (message) => { messages.push(message.content); return { accepted: true }; }
+  });
+  const stored = await lab.storage.openStore("solvex-acq01-runtime-outbox", {});
+  const checkedAt = new Date(lab.now() - 15 * 60_000).toISOString();
+  const schedule = { category: "not_running", openedAt: checkedAt };
+  const make = (scope, category, type, status, paths = []) => ({
+    scope, status, checkedAt, paths, type, id: [scope, category, checkedAt, type].join("/")
+  });
+  await stored.setJSON("state-v1", {
+    schema: 1, freshness: { schedule, observer: null }, watcher: null, delivery: null, publicSurface: {},
+    lastObservedAt: { freshness: checkedAt, watcher: null, publicSurface: null },
+    pending: [
+      make("schedule", "not_running", "alert", "stale"),
+      make("schedule", "not_running", "recovery", "healthy"),
+      make("public_site", "failed", "alert", "PUBLIC_SITE_FAILED", ["/"])
+    ]
+  }, { onlyIfNew: true });
+  assert.equal((await lab.pulse(null, context)).status, "API_ACCEPTED_INBOX_NOT_PROVED");
   assert.equal(messages.length, 1);
-  assert.equal(messages[0].subject.includes("QA-ACQ01"), false);
+  assert.match(messages[0], /Sito SolveX/);
+  assert.doesNotMatch(messages[0], /GitHub/);
+  const state = (await stored.getWithMetadata("state-v1")).data;
+  assert.equal(state.freshness.schedule, null);
+  assert.deepEqual(state.pending, []);
 });
