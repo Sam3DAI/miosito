@@ -352,6 +352,27 @@ const updateActiveFromScroll = () => {
   const isAndroid = /Android/i.test(navigator.userAgent);
   const isMobile = isIOS || isAndroid;
 
+  const waiting = document.getElementById('sx-3d-wait');
+  const loadingMessage = document.getElementById('sx-3d-message');
+  const loadingLink = document.getElementById('sx-3d-alternative');
+  let slowTimer;
+  function showAlternative(message) {
+    if (!waiting || waiting.hidden) return;
+    clearTimeout(slowTimer);
+    waiting.classList.add('sx-3d-issue');
+    loadingMessage.textContent = message;
+    loadingLink.hidden = false;
+  }
+  function failed3D() {
+    showAlternative('L’anteprima 3D non è disponibile in questo browser.');
+  }
+  function start3D() {
+    if (_3dInitialized) return;
+    slowTimer = setTimeout(() => {
+      showAlternative('Il modello sta ancora caricando. Puoi aspettare o contattarci subito.');
+    }, 14000);
+    init3DOnce().catch(failed3D);
+  }
   async function init3DOnce() {
     if (_3dInitialized) return;
     _3dInitialized = true;
@@ -526,10 +547,17 @@ const updateActiveFromScroll = () => {
         });
       }
 
+      // Keep the placeholder until the first frame with the product is ready.
+      scene.executeWhenReady(() => {
+        scene.onAfterRenderObservable.addOnce(() => {
+          clearTimeout(slowTimer);
+          if (waiting) waiting.hidden = true;
+        });
+      });
       // Render-loop
       engine.runRenderLoop(() => { scene.render(); });
       window.addEventListener('resize', () => engine.resize(), { passive: true });
-    });
+    }, undefined, failed3D);
 
     // Precarica textures in cache
     setTimeout(() => {
@@ -540,7 +568,9 @@ const updateActiveFromScroll = () => {
     }, 200);
 
     // MODEL-VIEWER setup
-    if (mv) {
+    // Desktop opens a share QR. Only the mobile AR bridge needs a second renderer.
+    if (mv && isMobile) {
+      if (mv.dataset.arSrc) mv.setAttribute('src', mv.dataset.arSrc);
       mv.setAttribute('ar','');
       mv.setAttribute('ar-modes','webxr quick-look');
       mv.setAttribute('ar-placement','floor');
@@ -599,7 +629,7 @@ const updateActiveFromScroll = () => {
     const syncModelViewerLive = (() => {
       let raf = null;
       return () => {
-        if (!mv) return;
+        if (!isMobile || !mv) return;
         if (raf) cancelAnimationFrame(raf);
         raf = requestAnimationFrame(() => { applyConfigToMV(); });
       };
@@ -669,18 +699,20 @@ const updateActiveFromScroll = () => {
 
   if (isMobile && wantsAR) {
     // EAGER init per sbloccare subito il prompt AR
-    init3DOnce();
+    start3D();
   } else {
     // LAZY init (performance/SEO)
     if (canvas && 'IntersectionObserver' in window) {
       const io = new IntersectionObserver((entries, o) => {
-        entries.forEach(e => { if (e.isIntersecting) { init3DOnce(); o.disconnect(); } });
+        entries.forEach(e => { if (e.isIntersecting) { start3D(); o.disconnect(); } });
       }, { rootMargin: '200px' });
       io.observe(canvas);
+    } else if (canvas) {
+      start3D();
     }
     // Fallback: prima interazione
     document.querySelectorAll('.color-options input, .background-options input, #toggle-airpods, #ar-button')
-      .forEach(el => el?.addEventListener('click', () => init3DOnce(), { once: true }));
+      .forEach(el => el?.addEventListener('click', start3D, { once: true }));
   }
 
   // UI pulsante AR

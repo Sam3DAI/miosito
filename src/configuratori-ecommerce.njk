@@ -21,6 +21,11 @@ twitter:
 {% from "partials/marketing-components.njk" import processSteps, faq, visualCardRail, finalCta, functionIcon, cardDetail with context %}
 
 {% block headExtras %}
+  <style>
+    .sx-other-demo { display: none; }
+    .wd46-embed[data-available="false"] .sx-other-demo { display: block; padding: 1rem; margin: 0; font-size: .95rem; }
+    .sx-other-demo a { color: var(--sx-blue-deep); text-decoration: underline; }
+  </style>
   <link rel="stylesheet" href="/css/wd-ecommerce-embed.css">
   <script src="/js/wd-availability.js" defer></script>
   <script src="/js/wd-ecommerce-embed.js" defer></script>

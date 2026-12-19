@@ -85,9 +85,25 @@ twitter:
 {% endblock %}
 
 {% block headExtras %}
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
-  <script src="https://cdn.babylonjs.com/babylon.js"></script>
-  <script src="https://cdn.babylonjs.com/loaders/babylon.glTF2FileLoader.js"></script>
+  <style>
+    .sx-3d-wait { position: absolute; inset: 0; z-index: 1; background: var(--sx-bg); color: var(--sx-text); display: grid; place-content: center; justify-items: center; gap: .75rem; text-align: center; padding: 1rem; }
+    .sx-3d-wait[hidden] { display: none; }
+    .sx-3d-wait:not(.sx-3d-issue)::before { content: ''; width: 2rem; height: 2rem; border: 3px solid var(--sx-border); border-top-color: var(--sx-blue-deep); border-radius: 50%; }
+    @media (prefers-reduced-motion: no-preference) {
+      .sx-3d-wait:not(.sx-3d-issue)::before { animation: sx-spin 1s linear infinite; }
+      @keyframes sx-spin { to { transform: rotate(360deg); } }
+    }
+    .sx-3d-wait a { color: var(--sx-blue-deep); text-decoration: underline; }
+    @media (max-width: 48rem) {
+      .configurator-legacy-hero + .section { padding-top: 1.5rem; }
+      .configurator-page #intro-benefits { padding-top: 0; }
+      .configurator-page .configurator-introduction { margin-bottom: 2rem; }
+      .configurator-page .configurator-introduction p { font-size: 1rem; }
+    }
+  </style>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdn.babylonjs.com/babylon.js"></script>
+  <script defer src="https://cdn.babylonjs.com/loaders/babylon.glTF2FileLoader.js"></script>
   <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3/dist/model-viewer.min.js"></script>
 {% endblock %}
 
@@ -126,9 +142,13 @@ twitter:
     <div class="configurator-container">
       <div class="iframe-container">
         <canvas id="renderCanvas" aria-label="Demo 3D interattiva di configurazione prodotto"></canvas>
+        <div id="sx-3d-wait" class="sx-3d-wait" role="status">
+          <span id="sx-3d-message">Caricamento del modello 3D…</span>
+          <a id="sx-3d-alternative" href="#demo-form" hidden>Chiedi un esempio per il tuo prodotto</a>
+        </div>
         <model-viewer
           id="ar-bridge"
-          src="./assets/iphone_16_pro_configuratore_3d.glb"
+          data-ar-src="./assets/iphone_16_pro_configuratore_3d.glb"
           ar
           ar-modes="webxr scene-viewer quick-look"
           camera-controls
