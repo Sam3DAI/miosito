@@ -1,0 +1,156 @@
+<section class="section container sx-sample" id="esempio-cpq" aria-labelledby="sample-title">
+  <div class="section-heading">
+    <span class="section-kicker">Prova il CPQ</span>
+    <h2 id="sample-title">Dal catalogo al <span class="gradient-text">preventivo.</span></h2>
+    <p>Configura una cucina da esterno. Prova la versione da 120 cm e guarda cosa succede al lavello. Poi passa al listino rivenditori.</p>
+  </div>
+  <div class="sxd-grid">
+    <div class="sxd-product">
+      <div class="sxd-top"><strong>Linea Outdoor</strong><span id="sx-code">OUT-180-S-L</span></div>
+      <figure class="sxd-view">
+        <svg viewBox="0 0 480 233" role="img" aria-labelledby="sx-svg-title">
+          <title id="sx-svg-title">Cucina da esterno con tre moduli e lavello</title>
+          <defs>
+            <linearGradient id="sx-steel" x1="0" x2="1" y1="0" y2="0.5">
+              <stop stop-color="#f8fafc"/><stop offset=".45" stop-color="#c1cbd2"/><stop offset=".67" stop-color="#e4eaee"/><stop offset="1" stop-color="#a8b7c3"/>
+            </linearGradient>
+            <linearGradient id="sx-front" x1="0" x2=".28" y1="0" y2="1"><stop stop-color="white" stop-opacity=".22"/><stop offset="1" stop-color="#202227" stop-opacity=".12"/></linearGradient>
+            <filter id="sx-soft" x="-25%" y="-100%" width="150%" height="300%"><feGaussianBlur stdDeviation="7"/></filter>
+          </defs>
+          <g id="sx-base" transform="translate(88 98)" fill="#c6b8a0">
+            <path id="sx-shadow" d="M1 100H268L322 68H54Z" fill="#192939" opacity=".22" filter="url(#sx-soft)"/>
+            <g id="sx-side" transform="translate(252 0)">
+              <path d="M0 0L52 -31V65L0 96Z"/><path d="M0 0L52 -31V65L0 96Z" fill="#112336" opacity=".32"/>
+              <path d="M0 96L52 65V71L0 102Z" fill="#26313b"/>
+            </g>
+            <rect id="sx-bottom" y="93" width="252" height="9" fill="#303941"/>
+            <g id="sx-door"><rect width="83.8" height="95" rx="1"/><rect width="83.8" height="95" rx="1" fill="url(#sx-front)"/><path d="M2 7H82" stroke="#1b2125" stroke-width="3"/><path d="M83.5 0V95" stroke="#303539" opacity=".65"/></g>
+            <use href="#sx-door" x="84"/><use href="#sx-door" x="168" id="sx-third"/><use href="#sx-door" x="252" id="sx-fourth" display="none"/>
+            <path id="sx-counter" d="M-3 -5H255L307 -36H49Z" fill="url(#sx-steel)" stroke="#97a5ae" stroke-width=".8"/>
+            <path id="sx-rim" d="M-3 -5H255V1H-3Z" fill="#9eabb3"/>
+            <path id="sx-edge" d="M255 -5L307 -36V-30L255 1Z" fill="#768793"/>
+            <g id="sx-basin">
+              <path d="M18 -11H73L102 -28H47Z" fill="#3c4d58" stroke="#fafafa" stroke-width="1.5"/>
+              <path d="M19 -11H72L95 -24H42Z" fill="#8496a3"/>
+              <path d="M81 -31V-52C81 -68 62 -66 62 -53V-45" fill="none" stroke="#475763" stroke-width="6" stroke-linecap="round"/>
+              <path d="M80 -31V-52C80 -68 61 -66 61 -53V-46" fill="none" stroke="#d8e1e6" stroke-width="2.8" stroke-linecap="round"/>
+            </g>
+            <path id="sx-line" d="M0 114V122M0 118H252M252 114V122" fill="none" stroke="#667987" stroke-width="1"/>
+          </g>
+        </svg>
+        <figcaption id="sx-size">180 cm · 3 moduli</figcaption>
+      </figure>
+      <div class="sxd-choose" id="sx-inputs" hidden>
+        <fieldset><legend>Larghezza</legend>
+          <div class="sxd-options">
+            <label><input type="radio" name="sx-width" value="120"><span>120 cm</span></label>
+            <label><input type="radio" name="sx-width" value="180" checked><span>180 cm</span></label>
+            <label><input type="radio" name="sx-width" value="240"><span>240 cm</span></label>
+          </div>
+        </fieldset>
+        <fieldset><legend>Finitura</legend>
+          <div class="sxd-options">
+            <label><input type="radio" name="sx-color" value="S" checked><span><i class="sxd-sand"></i>Sabbia</span></label>
+            <label><input type="radio" name="sx-color" value="G"><span><i class="sxd-night"></i>Grafite</span></label>
+            <label><input type="radio" name="sx-color" value="V"><span><i class="sxd-sage"></i>Salvia</span></label>
+          </div>
+        </fieldset>
+        <label class="sxd-sink"><input type="checkbox" id="sx-sink" checked aria-describedby="sx-rule"> Lavello con miscelatore</label>
+        <p id="sx-rule" role="status">Il lavello richiede almeno 180 cm.</p>
+      </div>
+      <noscript>Per cambiare le opzioni, abilita JavaScript. Qui vedi l’esempio da 180 cm.</noscript>
+    </div>
+    <div class="sxd-quote">
+      <div class="sxd-top"><strong>Preventivo</strong><span>Esempio</span></div>
+      <div class="sxd-fields" id="sx-fields" hidden>
+        <label>Listino<select id="sx-tier"><option value="0">Diretto</option><option value="15">Rivenditori (−15%)</option></select></label>
+        <label>Quantità<select id="sx-qty"><option>1</option><option>2</option><option>3</option><option>5</option><option>10</option></select></label>
+      </div>
+      <dl>
+        <div><dt id="sx-unit">Base da 180 cm</dt><dd id="sx-price">2.400 €</dd></div>
+        <div><dt id="sx-finish">Finitura sabbia</dt><dd id="sx-finish-price">Inclusa</dd></div>
+        <div><dt>Lavello</dt><dd id="sx-sink-price">360 €</dd></div>
+        <div><dt id="sx-count">1 cucina</dt><dd id="sx-subtotal">2.760 €</dd></div>
+        <div><dt id="sx-discount-label">Listino diretto</dt><dd id="sx-discount">0 €</dd></div>
+      </dl>
+      <div class="sxd-result"><span>Totale, IVA esclusa</span><strong id="sx-total" aria-live="polite" aria-atomic="true">2.760 €</strong></div>
+      <p class="sxd-disclaimer">Prodotto e prezzi di fantasia. Gli importi illustrano il funzionamento del CPQ e non rappresentano il costo del software.</p>
+      <button class="button button--page button--explore" type="button" id="sx-print" hidden>Stampa o salva in PDF</button>
+    </div>
+  </div>
+  <div class="sxd-next"><div><h3>Quali regole segui per i tuoi preventivi?</h3><p>Partiamo da un prodotto, da chi lo vende e da come applichi gli sconti.</p></div>
+    <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Parliamo del tuo listino <span aria-hidden="true">↓</span></a>
+  </div>
+</section>
+<script>
+(() => {
+  'use strict';
+  const byId = id => document.getElementById('sx-' + id);
+  const set = (id, value) => { byId(id).textContent = value; };
+  const attr = (id, key, value) => byId(id).setAttribute(key, String(value));
+  const checked = name => byId('inputs').querySelector('input[name="sx-' + name + '"]:checked').value;
+  const money = new Intl.NumberFormat('it-IT', {style: 'currency', currency: 'EUR', minimumFractionDigits: 0, maximumFractionDigits: 2});
+  const euros = cents => money.format(cents / 100);
+  const finishes = {
+    S: ['sabbia', '#c6b8a0', 0],
+    G: ['grafite', '#4b535f', 12000],
+    V: ['salvia', '#849d8b', 18000]
+  };
+  function draw(width, name, color, sink) {
+    const n = width / 60;
+    const w = n * 84;
+    attr('base', 'transform', 'translate(' + ((428 - w) / 2) + ' 98)');
+    attr('base', 'fill', color);
+    attr('side', 'transform', 'translate(' + w + ' 0)');
+    attr('bottom', 'width', w);
+    attr('third', 'display', n >= 3 ? 'inline' : 'none');
+    attr('fourth', 'display', n === 4 ? 'inline' : 'none');
+    attr('basin', 'display', sink ? 'inline' : 'none');
+    attr('shadow', 'd', 'M1 100H' + (w + 16) + 'L' + (w + 70) + ' 68H54Z');
+    attr('counter', 'd', 'M-3 -5H' + (w + 3) + 'L' + (w + 55) + ' -36H49Z');
+    attr('rim', 'd', 'M-3 -5H' + (w + 3) + 'V1H-3Z');
+    attr('edge', 'd', 'M' + (w + 3) + ' -5L' + (w + 55) + ' -36V-30L' + (w + 3) + ' 1Z');
+    attr('line', 'd', 'M0 114V122M0 118H' + w + 'M' + w + ' 114V122');
+    set('size', width + ' cm · ' + n + ' moduli');
+    set('svg-title', 'Cucina da ' + width + ' cm, finitura ' + name + (sink ? ', con lavello' : ', senza lavello'));
+  }
+  function update() {
+    const width = Number(checked('width'));
+    const finish = checked('color');
+    const [name, color, extra] = finishes[finish];
+    const box = byId('sink');
+    box.disabled = width < 180;
+    if (box.disabled) box.checked = false;
+    const sink = box.checked;
+    set('rule', box.disabled ? 'Lavello escluso dal preventivo. Seleziona almeno 180 cm per aggiungerlo.' : 'Il lavello richiede almeno 180 cm.');
+    const qty = Number(byId('qty').value);
+    const tier = Number(byId('tier').value);
+    const base = {120: 180000, 180: 240000, 240: 300000}[width];
+    const subtotal = (base + extra + (sink ? 36000 : 0)) * qty;
+    const discount = Math.round(subtotal * tier / 100);
+    draw(width, name, color, sink);
+    set('code', 'OUT-' + width + '-' + finish + (sink ? '-L' : ''));
+    set('unit', 'Base da ' + width + ' cm');
+    set('price', euros(base));
+    set('finish', 'Finitura ' + name);
+    set('finish-price', extra ? euros(extra) : 'Inclusa');
+    set('sink-price', sink ? euros(36000) : 'Escluso');
+    set('count', qty === 1 ? '1 cucina' : qty + ' cucine');
+    set('subtotal', euros(subtotal));
+    set('discount-label', tier ? 'Rivenditori (−15%)' : 'Listino diretto');
+    set('discount', (discount ? '−' : '') + euros(discount));
+    set('total', euros(subtotal - discount));
+  }
+  for (const id of ['inputs', 'fields']) byId(id).addEventListener('change', update);
+  update();
+  byId('inputs').hidden = byId('fields').hidden = false;
+  if (typeof window.print === 'function') {
+    byId('print').hidden = false;
+    byId('print').addEventListener('click', () => {
+      document.body.classList.add('sx-printing');
+      window.print();
+    });
+    window.addEventListener('afterprint', () => document.body.classList.remove('sx-printing'));
+  }
+})();
+</script>

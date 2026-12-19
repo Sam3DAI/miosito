@@ -95,18 +95,18 @@ twitter:
 <main id="main-content" class="configurator-page">
   <section class="page-hero page-hero--compact configurator-legacy-hero">
     <div class="container">
-      <h1><span class="gradient-text">Configuratori</span> su misura.<br> Scegli quale.</h1>
+      <h1><span class="gradient-text">Configuratori 3D e 2D.</span><br>Su misura per aziende.</h1>
     </div>
   </section>
 
   <section class="section section--rail" aria-labelledby="scenario-title">
     <div class="container">
       <div class="configurator-introduction editorial-inset" id="intro-benefits">
-        <p>Realizziamo configuratori web per aziende che vendono prodotti personalizzabili, gestiscono preventivi complessi o hanno bisogno di una configurazione visiva chiara.</p>
-        <p>Le soluzioni che proponiamo sono sempre progettate attorno al tuo processo reale.</p>
+        <p>Il cliente sceglie misure, finiture e accessori compatibili. Vede il prodotto cambiare e può inviare la sua configurazione per un preventivo.</p>
+        <p>Sviluppiamo il configuratore sulle regole del tuo catalogo, per il sito, il negozio online o la rete vendita.</p>
         <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="/contattaci#contatti">Richiedi un preventivo <span aria-hidden="true">↗</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Richiedi una Demo gratuita <span aria-hidden="true">↓</span></a>
+          <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Parliamo del tuo prodotto <span aria-hidden="true">↓</span></a>
+          <a class="button button--page button--explore" data-cta-role="explore" href="#prova-3d">Prova il 3D <span aria-hidden="true">↓</span></a>
         </div>
       </div>
     </div>
@@ -122,7 +122,7 @@ twitter:
     {{ visualCardRail("configurator-sectors", "Settori per configuratori di prodotto", sectorItems, "legacy") }}
   </section>
 
-  <section class="section container" aria-labelledby="demo-title">
+  <section class="section container" id="prova-3d" aria-labelledby="demo-title">
     <div class="configurator-container">
       <div class="iframe-container">
         <canvas id="renderCanvas" aria-label="Demo 3D interattiva di configurazione prodotto"></canvas>
@@ -189,20 +189,20 @@ twitter:
   </section>
 
   <section class="section section--compact container configurator-cta-bridge" aria-label="Richiesta di confronto">
-    <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Richiedi una Demo gratuita <span aria-hidden="true">↓</span></a>
+    <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Parliamo del tuo prodotto <span aria-hidden="true">↓</span></a>
   </section>
 
   <section class="section section--tinted" aria-labelledby="proof-title">
     <div class="container">
       <div class="section-heading" id="social-proof">
         <span class="section-kicker">Esperienza applicata</span>
-        <h2 id="proof-title">Progetti descritti per funzione.</h2>
-        <p>Tre esempi anonimi: dall’anteprima di prodotto alla preparazione dell’offerta.</p>
+        <h2 id="proof-title">Dal prodotto all’offerta.</h2>
+        <p>Tre esempi di come abbiamo collegato le scelte del cliente al lavoro di chi vende.</p>
       </div>
       <div class="proof-grid">
-        <article class="card proof-card"><span class="card__label">Visuale</span><h3>Configurazione 3D di prodotto.</h3><p>Varianti e anteprima raccolte in un'esperienza web interattiva.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[0]) }}</article>
-        <article class="card proof-card"><span class="card__label">Commerciale</span><h3>Portale preventivi B2B.</h3><p>Configurazioni, dati commerciali e documenti organizzati in un flusso riservato.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[1]) }}</article>
-        <article class="card proof-card"><span class="card__label">Tecnico</span><h3>Configuratore con listini e PDF.</h3><p>Regole, opzioni e prezzi collegati alla preparazione del preventivo.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[2]) }}</article>
+        <article class="card proof-card"><span class="card__label">Visuale</span><h3>Configurazione 3D di prodotto.</h3><p>Il cliente ruota il prodotto, confronta le finiture e ne valuta gli ingombri nel proprio ambiente su dispositivi compatibili.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[0]) }}</article>
+        <article class="card proof-card"><span class="card__label">Commerciale</span><h3>Portale preventivi B2B.</h3><p>Agenti e rivenditori partono da una composizione salvata, la adattano al cliente e preparano il PDF.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[1]) }}</article>
+        <article class="card proof-card"><span class="card__label">Tecnico</span><h3>Configuratore con listini e PDF.</h3><p>Il commerciale compone i moduli, seleziona gli accessori compatibili e ritrova prezzi e sconti nel preventivo.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[2]) }}</article>
       </div>
     </div>
   </section>
@@ -210,9 +210,9 @@ twitter:
   <section class="section container" aria-labelledby="demo-form-title">
     <div class="mini-form-shell">
       <div class="section-heading" id="demo-form">
-        <span class="section-kicker">Richiesta demo</span>
-        <h2 id="demo-form-title">Descrivi il configuratore che vorresti.</h2>
-        <p>Raccontaci il tuo obiettivo. Ti mostriamo gli esempi e le funzionalità più pertinenti. I campi contrassegnati con * sono obbligatori.</p>
+        <span class="section-kicker">Primo confronto</span>
+        <h2 id="demo-form-title">Quale prodotto vuoi far configurare?</h2>
+        <p>Descrivi una scelta che oggi richiede una telefonata o uno scambio di email. Ti rispondo io, Samuele, con un esempio pertinente e le informazioni che servono per stimare il lavoro. I campi contrassegnati con * sono obbligatori.</p>
       </div>
 
       <form id="mini-form" name="mini-demo-configuratori" action="/richiesta-ricevuta.html" method="POST" data-netlify="true" netlify-honeypot="_honey" aria-describedby="mini-form-legend">
@@ -260,7 +260,7 @@ twitter:
 
         <div class="mf-field">
           <label for="mf_msg">Messaggio *</label>
-          <textarea id="mf_msg" name="message" rows="5" required aria-required="true" aria-invalid="false" aria-describedby="mf_msg_err" autocomplete="off" placeholder="Prodotto, utenti, varianti, regole e risultato atteso."></textarea>
+          <textarea id="mf_msg" name="message" rows="5" required aria-required="true" aria-invalid="false" aria-describedby="mf_msg_err" autocomplete="off" placeholder="Ad esempio, produciamo tavoli su misura. Vorremmo far scegliere piano e gambe compatibili e ricevere le misure per il preventivo."></textarea>
           <span id="mf_msg_err" class="error-message" role="alert" aria-live="assertive"></span>
         </div>
 

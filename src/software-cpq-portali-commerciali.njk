@@ -88,6 +88,74 @@ twitter:
   </script>
 {% endblock %}
 
+{% block headExtras %}
+<style>
+.sx-sample [hidden] { display: none !important; }
+.sxd-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 1.25rem; align-items: stretch; }
+.sxd-product, .sxd-quote { border-radius: var(--sx-radius-lg); background: var(--sx-bg-elevated); border: 1px solid var(--sx-border); padding: clamp(1rem, 3vw, 2rem); box-shadow: var(--sx-shadow-sm); min-width: 0; }
+.sxd-quote { display: flex; flex-direction: column; }
+.sxd-top, .sxd-next, .sxd-quote dl div, .sxd-result { display: flex; align-items: center; justify-content: space-between; gap: .6rem; flex-wrap: wrap; }
+.sxd-top strong { font-size: 1.28rem; letter-spacing: -.025em; }
+.sxd-top span { color: var(--sx-blue-deep); font-size: .85rem; font-weight: 640; }
+.sxd-view { background: radial-gradient(ellipse at 50% 70%, #fff, #ebeff5); color: #384354; border-radius: var(--sx-radius-md); margin: 1.2rem 0; padding: 0 0 .85rem; text-align: center; }
+.sxd-view svg { width: 100%; height: auto; max-height: 16rem; display: block; }
+.sxd-view figcaption { font-size: .9rem; font-variant-numeric: tabular-nums; font-weight: 600; }
+.sxd-choose fieldset { border: 0; margin: 0 0 1rem; padding: 0; min-width: 0; }
+.sxd-choose legend, .sxd-fields label { font-weight: 620; font-size: .92rem; padding: 0; }
+.sxd-options, .sxd-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-top: .5rem; }
+.sxd-options label { position: relative; }
+.sxd-options input { position: absolute; inset: 0; opacity: 0; cursor: pointer; margin: 0; width: 100%; height: 100%; }
+.sxd-options span, .sxd-fields select { display: flex; justify-content: center; align-items: center; gap: .36rem; min-height: 2.85rem; border: 1px solid var(--sx-border); border-radius: .75rem; background: var(--sx-bg); font-size: .92rem; font-weight: 530; }
+.sxd-options input:checked + span { box-shadow: inset 0 0 0 1px var(--sx-blue-deep); border-color: var(--sx-blue-deep); color: var(--sx-blue-deep); font-weight: 690; }
+.sxd-options input:focus-visible + span, .sxd-fields select:focus-visible, .sxd-sink input:focus-visible { outline: 3px solid var(--sx-text-pink); outline-offset: 3px; }
+.sxd-options i { height: 1rem; width: 1rem; border-radius: 50%; border: 1px solid #80808077; }
+.sxd-sand { background: #c6b8a0; }
+.sxd-night { background: #4b535f; }
+.sxd-sage { background: #849d8b; }
+.sxd-sink { display: flex; gap: .55rem; align-items: center; font-weight: 580; min-height: 2.6rem; cursor: pointer; }
+.sxd-sink input { accent-color: var(--sx-blue-deep); width: 1.25rem; height: 1.25rem; }
+.sxd-sink:has(:disabled) { color: var(--sx-text-muted); cursor: not-allowed; }
+.sx-sample #sx-rule, .sx-sample .sxd-disclaimer { margin: 0; font-size: .9rem; line-height: 1.45; color: var(--sx-text-muted); }
+.sxd-sink:has(:disabled) + #sx-rule { color: var(--sx-warning); }
+.sxd-fields { grid-template-columns: minmax(0, 1.9fr) minmax(5rem, 1fr); margin: 1.5rem 0 0; }
+.sxd-fields select { display: block; width: 100%; color: var(--sx-text); font-size: 1rem; font-family: inherit; margin-top: .5rem; padding: .55rem; cursor: pointer; }
+.sxd-quote dl { margin: 1.25rem 0 .75rem; }
+.sxd-quote dl div { border-bottom: 1px solid var(--sx-border); padding: .72rem 0; }
+.sxd-quote dl div:nth-child(4) { font-weight: 650; }
+.sxd-quote dl div:last-child { color: var(--sx-positive); }
+.sxd-quote dd { margin: 0 0 0 auto; font-variant-numeric: tabular-nums; }
+.sxd-result { margin: .25rem 0 1rem; font-weight: 560; }
+.sxd-result strong { font-size: clamp(1.7rem, 3vw, 2.4rem); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.sx-sample .sxd-disclaimer { margin-bottom: 1.5rem; }
+.sxd-quote #sx-print { margin-top: auto; align-self: flex-start; }
+.sxd-next { margin-top: 2rem; gap: 1.5rem; }
+.sxd-next p { color: var(--sx-text-muted); margin: .4rem 0 0; }
+.sxd-next h3 { font-size: clamp(1.2rem, 2.2vw, 1.65rem); margin: 0; letter-spacing: -.025em; }
+@media (max-width: 53rem) {
+  .sxd-grid { grid-template-columns: minmax(0, 1fr); }
+  .sxd-options span { min-height: 3.2rem; }
+  .sxd-next .button, .sxd-quote #sx-print { width: 100%; }
+}
+@media (max-width: 29rem) {
+  .sxd-options span { flex-direction: column; font-size: .875rem; gap: .15rem; }
+  .sxd-fields { grid-template-columns: 1fr; }
+  .sxd-top strong { font-size: 1.05rem; }
+  .sxd-next .button { white-space: normal; text-align: center; }
+}
+@media print {
+  body.sx-printing > :not(main), body.sx-printing main > :not(#esempio-cpq), body.sx-printing .sx-sample > :not(.sxd-grid),
+  body.sx-printing #sx-inputs, body.sx-printing #sx-fields, body.sx-printing #sx-print { display: none !important; }
+  body.sx-printing, body.sx-printing main, body.sx-printing #esempio-cpq { color-scheme: light; color: #15181d; background: white; padding: 0; margin: 0; width: 100%; }
+  body.sx-printing #esempio-cpq::before { content: 'SolveX AI3D  /  Esempio CPQ'; display: block; margin: 0 0 1rem; font: bold 15pt sans-serif; }
+  body.sx-printing .sxd-grid { display: block; font-size: 11pt; }
+  body.sx-printing .sxd-product, body.sx-printing .sxd-quote { padding: .8rem 1rem; box-shadow: none; break-inside: avoid; }
+  body.sx-printing .sxd-view { margin: .5rem 0; }
+  body.sx-printing .sxd-view svg { max-height: 11rem; }
+  body.sx-printing .sxd-quote dl div { padding: .35rem 0; }
+}
+</style>
+{% endblock %}
+
 {% block content %}
 {% set mainBeforeFormWhitespace47 %}<main id="main-content">
   <section class="page-hero page-hero--compact page-hero--text">
@@ -95,15 +163,17 @@ twitter:
       <div class="page-hero__copy">
         <h1><span class="statement-line"><span class="gradient-text">Software CPQ</span> e portali commerciali.</span> <span class="statement-line">Su misura.</span></h1>
         <div class="hero-introduction">
-        <p class="hero-lead">Trasformiamo configurazioni, listini, sconti e regole commerciali in un processo più rapido e controllato per agenti, dealer e clienti B2B.</p>
+        <p class="hero-lead">I tuoi agenti scelgono le opzioni compatibili, applicano il listino del cliente e generano il preventivo in PDF. Costruiamo il portale sulle regole che oggi gestisci tra cataloghi e fogli Excel.</p>
         <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="/contattaci#contatti">Richiedi un preventivo <span aria-hidden="true">↗</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Richiedi una Demo gratuita <span aria-hidden="true">↓</span></a>
+          <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Parliamo del tuo listino <span aria-hidden="true">↓</span></a>
+          <a class="button button--page button--explore" data-cta-role="explore" href="#esempio-cpq">Prova il CPQ <span aria-hidden="true">↓</span></a>
         </div>
       </div>
       </div>
     </div>
   </section>
+
+  {% include "partials/solvex-cpq-example19.njk" %}
 
   <section class="section container" aria-labelledby="control-title">
     <div class="section-heading">
@@ -129,20 +199,20 @@ twitter:
 
   <section class="section container" aria-labelledby="cpq-proof-title">
     <div class="section-heading">
-      <span class="section-kicker">Tipologie reali, forma anonima</span>
-      <h2 id="cpq-proof-title">Progetti che collegano configurazione e proposta.</h2>
-      <p>Esperienze descritte per funzione, senza nomi, metriche o dati cliente.</p>
+      <span class="section-kicker">Progetti realizzati</span>
+      <h2 id="cpq-proof-title">Come lavorano agenti e rivenditori.</h2>
+      <p>Due esempi di lavoro su cataloghi diversi e un punto di partenza per il tuo progetto.</p>
     </div>
     <div class="proof-grid">
-      <article class="card proof-card"><span class="card__label">Portale</span><h3>Portale preventivi B2B.</h3><p>Un flusso riservato per organizzare configurazioni, dati commerciali e documenti.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[0]) }}</article>
-      <article class="card proof-card card--gradient"><span class="card__label">Configuratore</span><h3>Configuratore tecnico con listini e PDF.</h3><p>Regole, opzioni e prezzi raccolti in un percorso guidato con generazione del preventivo.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[1]) }}</article>
-      <article class="card proof-card"><span class="card__label">Approccio</span><h3>Moduli costruiti sul processo.</h3><p>Ruoli, dati e documenti vengono definiti sul caso d’uso, non su un pacchetto universale.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[2]) }}</article>
+      <article class="card proof-card"><span class="card__label">Portale</span><h3>Portale preventivi B2B.</h3><p>Nell’abbigliamento sportivo gli agenti partono da kit predefiniti, personalizzano i capi e preparano il PDF per la squadra.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[0]) }}</article>
+      <article class="card proof-card card--gradient"><span class="card__label">Configuratore</span><h3>Configuratore tecnico con listini e PDF.</h3><p>Per le cucine da esterno il commerciale compone i moduli in 3D, verifica gli abbinamenti e applica gli sconti nel preventivo.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[1]) }}</article>
+      <article class="card proof-card"><span class="card__label">Approccio</span><h3>Il tuo primo prodotto.</h3><p>Scegli un articolo con varianti, un preventivo tipo e una regola che oggi controlli a mano. Sono sufficienti per iniziare il confronto.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[2]) }}</article>
     </div>
   </section>
 
   <section class="section section--tinted" aria-labelledby="cpq-method-title">
     <div class="container">
-      <div class="section-heading"><span class="section-kicker">Metodo</span><h2 id="cpq-method-title">Un sistema commerciale richiede confini verificabili.</h2><p>Si parte dal flusso essenziale e si aggiungono funzioni solo quando utenti, dati e responsabilità sono chiari.</p></div>
+      <div class="section-heading"><span class="section-kicker">Metodo</span><h2 id="cpq-method-title">Come passiamo dal listino al portale.</h2><p>Ricostruiamo un’offerta reale e verifichiamo insieme i calcoli, le eccezioni e ciò che ogni utente può vedere.</p></div>
       {{ processSteps(processItems) }}
     </div>
   </section>
@@ -151,11 +221,11 @@ twitter:
     <div class="split-panel split-panel--centered-process">
       <div class="split-panel__lead">
         <span class="section-kicker">Altri processi B2B</span>
-        <h2 id="adjacent-title"><span class="statement-line">Non sai se rientri</span> <span class="statement-line">correttamente nella</span> <span class="statement-line">scelta di un CPQ?</span></h2>
+        <h2 id="adjacent-title">Ti serve un CPQ o basta un portale per gli agenti?</h2>
       </div>
       <div class="split-panel__body">
         <p>Quando il processo riguarda cataloghi, documenti, preventivi, clienti B2B o rete vendita, SolveX può progettare un portale o software web dedicato. Partiamo dall’attività da organizzare e dai sistemi già utilizzati.</p>
-        <a class="button button--page button--quote" data-cta-role="quote" href="/contattaci#contatti">Raccontaci il tuo processo <span aria-hidden="true">↗</span></a>
+        <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Descrivi il tuo processo <span aria-hidden="true">↓</span></a>
       </div>
     </div>
   </section>

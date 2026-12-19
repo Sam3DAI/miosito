@@ -631,7 +631,8 @@ const updateActiveFromScroll = () => {
 
     // Deep link helper
     function buildArShareUrl() {
-      const url = new URL(location.href);
+      // Share the selected options only, without campaign IDs or page fragments.
+      const url = new URL(location.origin + location.pathname);
       url.searchParams.set('ar','1');
       const colorId = document.querySelector('.color-options input:checked')?.id || 'bianco';
       const bgId = document.querySelector('.background-options input:checked')?.id || 'sfondo-nero-bronzo';
