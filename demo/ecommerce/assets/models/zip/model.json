@@ -1,6 +1,6 @@
 {
   "id": "zip",
-  "name": "ZIP",
+  "name": "Modello 02",
   "glb": "./assets/models/zip/zip.glb",
   "meshSlots": {
     "seatColor": [
@@ -16,9 +16,6 @@
       "x_borders_3",
       "x_borders_4",
       "x_borders_5"
-    ],
-    "wdColor": [
-      "wd_logo"
     ]
   },
   "finishSlots": {
@@ -59,44 +56,6 @@
       "default": "grip"
     }
   },
-  "brandLogo": {
-    "enabled": true,
-    "byBrand": {
-      "Honda": [
-        "logo_honda"
-      ],
-      "Yamaha": [
-        "logo_yamaha"
-      ],
-      "TM": [
-        "logo_tm"
-      ],
-      "Fantic": [
-        "logo_fantic"
-      ],
-      "GasGas": [
-        "logo_gasgas"
-      ],
-      "Husqvarna": [
-        "logo_husqvarna"
-      ],
-      "Beta": [
-        "logo_beta"
-      ],
-      "Suzuki": [
-        "logo_suzuki"
-      ],
-      "Kawasaki": [
-        "logo_kawasaki"
-      ],
-      "KTM": [
-        "logo_ktm"
-      ],
-      "HM": [
-        "logo_hm"
-      ]
-    }
-  },
   "ui": {
     "slotOrder": [
       "seatColor",
@@ -104,8 +63,8 @@
       "stripesColor"
     ],
     "slotLabels": {
-      "seatColor": "Centrale",
-      "borderColor": "Laterale",
+      "seatColor": "Seduta",
+      "borderColor": "Fianchi",
       "stripesColor": "Linee"
     },
     "controlGroups": [
@@ -172,11 +131,11 @@
       "replica": {
         "normalMapByColor": {
           "nero": "zip_replica_nero",
-          "azzurro_tm": "zip_azzurro_tm_replica"
+          "artico": "zip_artico_replica"
         },
         "roughnessMapByColor": {
           "nero": "zip_replica_nero_roughness",
-          "azzurro_tm": "zip_azzurro_tm_replica_roughness"
+          "artico": "zip_artico_replica_roughness"
         }
       },
       "sphere": {
@@ -231,7 +190,7 @@
       "invertY": true,
       "invertX": true
     },
-    "zip_azzurro_tm_replica": {
+    "zip_artico_replica": {
       "file": "./assets/maps/fdd16c4413d91c2b991f04f5587312e9461dc8b41b08778f5f4f0ee0dca3a7cf.jpg",
       "level": 3,
       "uScale": 1,
@@ -287,7 +246,7 @@
       "invertY": true,
       "invertX": true
     },
-    "zip_azzurro_tm_replica_no_patch": {
+    "zip_artico_replica_no_patch": {
       "file": "./assets/maps/66fd637ec808f41e297561e867e2d220a746db505636ba23c17a3a8ecdb490f0.jpg",
       "level": 3,
       "uScale": 1,
@@ -345,7 +304,7 @@
       "invertY": true,
       "invertX": false
     },
-    "zip_azzurro_tm_replica_roughness": {
+    "zip_artico_replica_roughness": {
       "file": "./assets/maps/eacae23325875202c5a2a9bd9f09fa2d7cdaf0d7c949d478f7cf858cdd5a6106.jpg",
       "level": 2,
       "uScale": 1,
@@ -401,7 +360,7 @@
       "invertY": true,
       "invertX": false
     },
-    "zip_azzurro_tm_replica_roughness_no_patch": {
+    "zip_artico_replica_roughness_no_patch": {
       "file": "./assets/maps/4ef6f6e1cb1fa3c3d441497b0237746b71d968c3553e447b59d6b6f39ab5b90a.jpg",
       "level": 2,
       "uScale": 1,
@@ -417,5 +376,6 @@
       "invertY": true,
       "invertX": false
     }
-  }
+  },
+  "notes": "Sei linee coordinate e tre zone configurabili."
 }

@@ -3,8 +3,8 @@ permalink: configuratori-3d-2d.html
 pageKey: configurators
 mainId: main-content
 breadcrumbLabel: Configuratori
-title: "Configuratori Web 2D/3D su Misura per Aziende | SolveX AI3D"
-description: "Configuratori web 2D, 3D e AR su misura per guidare configurazioni, applicare regole, supportare preventivi e rendere più chiara la scelta del prodotto."
+title: "Configuratori 3D e 2D su misura per aziende | SolveX AI3D"
+description: "Mostra al cliente come cambia il prodotto con ogni finitura, misura o accessorio. Definisci le combinazioni che può ordinare o chiedere a preventivo."
 keywords: "configuratori web su misura, configuratore 3D, configuratore 2D, configuratore e-commerce, configuratore CPQ, planner arredamento"
 canonical: "https://solvex-ai3d.com/configuratori-3d-2d"
 measurementMode: gtm-verified
@@ -12,11 +12,11 @@ cspProfile: configurator
 pageStyle: "/css/configuratori-3d-2d.css"
 pageScript: "/js/configuratori-3d-2d.js"
 openGraph:
-  title: "Configuratori Web 2D/3D su Misura per Aziende | SolveX AI3D"
-  description: "Soluzioni 2D, 3D e AR per guidare configurazioni, regole, preventivi e scelta del prodotto."
+  title: "Configuratori 3D e 2D su misura per aziende | SolveX AI3D"
+  description: "Mostra al cliente come cambia il prodotto con ogni finitura, misura o accessorio. Definisci le combinazioni che può ordinare o chiedere a preventivo."
 twitter:
-  title: "Configuratori Web 2D/3D su Misura | SolveX AI3D"
-  description: "Configuratori di prodotto per e-commerce, CPQ, reti commerciali e arredamento."
+  title: "Configuratori 3D e 2D su misura per aziende | SolveX AI3D"
+  description: "Mostra al cliente come cambia il prodotto con ogni finitura, misura o accessorio. Definisci le combinazioni che può ordinare o chiedere a preventivo."
 ---
 {% extends "layouts/base.njk" %}
 {% from "partials/marketing-components.njk" import faq, visualCardRail, finalCta, cardDetail with context %}
@@ -109,33 +109,13 @@ twitter:
 
 {% block content %}
 <main id="main-content" class="configurator-page">
-  <section class="page-hero page-hero--compact configurator-legacy-hero">
-    <div class="container">
-      <h1><span class="gradient-text">Configuratori 3D e 2D.</span><br>Su misura per aziende.</h1>
-    </div>
-  </section>
-
+<section class="sx-lead" id="intro-benefits">
+<h1>Configuratori 3D e 2D <span class="gradient-text">per il tuo catalogo.</span></h1>
+<p>Mostra al cliente come cambia il prodotto con ogni finitura, misura o accessorio. Definisci le combinazioni che può ordinare o chiedere a preventivo.</p>
+<div class="sx-actions"><a class="sx-primary" data-cta-role="quote" href="#demo-form">Parliamo del prodotto</a><a class="sx-link" data-cta-role="explore" href="#prova-3d">Prova il 3D <span aria-hidden="true">↓</span></a></div></section>
   <section class="section section--rail" aria-labelledby="scenario-title">
-    <div class="container">
-      <div class="configurator-introduction editorial-inset" id="intro-benefits">
-        <p>Il cliente sceglie misure, finiture e accessori compatibili. Vede il prodotto cambiare e può inviare la sua configurazione per un preventivo.</p>
-        <p>Sviluppiamo il configuratore sulle regole del tuo catalogo, per il sito, il negozio online o la rete vendita.</p>
-        <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Parliamo del tuo prodotto <span aria-hidden="true">↓</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#prova-3d">Prova il 3D <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-    </div>
     <div class="section-heading rail-heading"><h2 id="scenario-title"><span class="gradient-text">Scegli</span> il tipo di configuratore.</h2></div>
     {{ visualCardRail("configurator-scenarios", "Tipologie di configuratore", scenarioItems, "legacy", "scenario-title") }}
-  </section>
-
-  <section class="section section--tinted" aria-labelledby="sectors-title">
-    <div class="section-heading rail-heading" id="settori-3d">
-      <h2 id="sectors-title"><span class="statement-line">I contesti in cui fanno la differenza.</span></h2>
-      <p>Dal prodotto industriale all’arredamento: opzioni, misure e vincoli cambiano con il settore.</p>
-    </div>
-    {{ visualCardRail("configurator-sectors", "Settori per configuratori di prodotto", sectorItems, "legacy") }}
   </section>
 
   <section class="section container" id="prova-3d" aria-labelledby="demo-title">
@@ -212,19 +192,20 @@ twitter:
     <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Parliamo del tuo prodotto <span aria-hidden="true">↓</span></a>
   </section>
 
-  <section class="section section--tinted" aria-labelledby="proof-title">
-    <div class="container">
-      <div class="section-heading" id="social-proof">
-        <span class="section-kicker">Esperienza applicata</span>
-        <h2 id="proof-title">Dal prodotto all’offerta.</h2>
-        <p>Tre esempi di come abbiamo collegato le scelte del cliente al lavoro di chi vende.</p>
-      </div>
-      <div class="proof-grid">
-        <article class="card proof-card"><span class="card__label">Visuale</span><h3>Configurazione 3D di prodotto.</h3><p>Il cliente ruota il prodotto, confronta le finiture e ne valuta gli ingombri nel proprio ambiente su dispositivi compatibili.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[0]) }}</article>
-        <article class="card proof-card"><span class="card__label">Commerciale</span><h3>Portale preventivi B2B.</h3><p>Agenti e rivenditori partono da una composizione salvata, la adattano al cliente e preparano il PDF.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[1]) }}</article>
-        <article class="card proof-card"><span class="card__label">Tecnico</span><h3>Configuratore con listini e PDF.</h3><p>Il commerciale compone i moduli, seleziona gli accessori compatibili e ritrova prezzi e sconti nel preventivo.</p>{{ cardDetail(cardDetails46.pages[pageKey].proof[2]) }}</article>
-      </div>
+  <section class="section section--tinted" aria-labelledby="sectors-title">
+    <div class="section-heading rail-heading" id="settori-3d">
+      <h2 id="sectors-title"><span class="statement-line">I contesti in cui fanno la differenza.</span></h2>
+      <p>Dal prodotto industriale all’arredamento: opzioni, misure e vincoli cambiano con il settore.</p>
     </div>
+    {{ visualCardRail("configurator-sectors", "Settori per configuratori di prodotto", sectorItems, "legacy") }}
+  </section>
+
+<div class="sx-wrap sx-direct" id="social-proof"><h2 id="why-choose">Quale configuratore serve?</h2><p>Per personalizzare una stampa può bastare il 2D. Se il cliente deve vedere nuovi volumi e finiture, prova il 3D. Per calcolare prezzi e sconti in base a chi vende, serve anche una logica commerciale.</p><a class="sx-link" href="/software-cpq-portali-commerciali#esempio-cpq">Guarda il calcolo del preventivo ↗</a></div>  <section class="section container" aria-labelledby="faq-title">
+    <div class="section-heading section-heading--center" id="faq-configuratori">
+      <span class="section-kicker">FAQ</span>
+      <h2 id="faq-title"><span class="gradient-text">Domande frequenti</span> sui configuratori.</h2>
+    </div>
+    {{ faq(faqItems) }}
   </section>
 
   <section class="section container" aria-labelledby="demo-form-title">
@@ -296,34 +277,6 @@ twitter:
     </div>
   </section>
 
-  <section class="section section--tinted" aria-labelledby="why-title">
-    <div class="container split-panel">
-      <div class="split-panel__lead" id="why-choose">
-        <h2 id="why-title"><span class="statement-line">Perché dovresti voler</span> <span class="statement-line">avere un configuratore?</span></h2>
-        <p>Non serve solo a mostrare il prodotto: guida la scelta e rende più chiaro il valore della personalizzazione.</p>
-      </div>
-      <div class="split-panel__body">
-        <ul class="check-list">
-          <li>Opzioni e compatibilità diventano più leggibili.</li>
-          <li>La rete vendita lavora su un percorso coerente.</li>
-          <li>Configurazione e preventivazione riducono i passaggi manuali.</li>
-          <li>Il cliente comprende meglio ciò che sta scegliendo.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="section container" aria-labelledby="faq-title">
-    <div class="section-heading section-heading--center" id="faq-configuratori">
-      <span class="section-kicker">FAQ</span>
-      <h2 id="faq-title"><span class="gradient-text">Domande frequenti</span> sui configuratori.</h2>
-    </div>
-    {{ faq(faqItems) }}
-  </section>
-
-  <section class="section section--compact container">
-    {{ finalCta(["Un prodotto complesso","richiede un percorso più chiaro."], "Condividi catalogo, utenti e passaggi commerciali: definiamo il primo perimetro utile.", "Richiedi un preventivo", true, "/contattaci#contatti") }}
-  </section>
 </main>
 
 <div id="thank-you-modal-mini" class="modal-overlay" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="thank-you-title-mini" tabindex="-1" inert>

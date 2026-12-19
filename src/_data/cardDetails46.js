@@ -369,9 +369,10 @@ for (const [pageKey, groups] of Object.entries(pages)) {
       entry.action = navigation[pageKey]?.[group]?.[entry.id] ? "navigate" : "detail";
       entry.destination = navigation[pageKey]?.[group]?.[entry.id] || "#" + entry.domId;
       entry.cta = "Richiedi un preventivo";
+      if (entry.action === "detail" && ["configurators","cpq","ecommerce","planner","automation"].includes(pageKey)) { entry.href = "#demo-form"; entry.cta = "Parliamo del progetto"; }
       inventory.push({ key: entry.key, pageKey, group, id: entry.id, title: entry.title, topic: entry.topic, action: entry.action, destination: entry.destination, paragraphs: entry.paragraphs.length, words: entry.text.split(/\s+/u).length });
     }
   }
 }
 
-export default { version: 47, routes, pages, inventory, exclusions: ["FAQ accordion", "campi e controlli dei sei form", "banner consenso", "opzioni e controlli demo", "contatti diretti mailto/tel", "card navigazione: unico link nativo senza dettaglio", "gallerie progetto: dialog dedicato dello stesso motore", "blocco e-commerce: demo WDRacing"] };
+export default { version: 47, routes, pages, inventory, exclusions: ["FAQ accordion", "campi e controlli dei sei form", "banner consenso", "opzioni e controlli demo", "contatti diretti mailto/tel", "card navigazione: unico link nativo senza dettaglio", "gallerie progetto: dialog dedicato dello stesso motore", "blocco e-commerce: demo di selle"] };

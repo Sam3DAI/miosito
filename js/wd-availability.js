@@ -1,14 +1,10 @@
 // 48: one display-availability rule. Signals are neither stored nor transmitted.
 (function () {
   'use strict';
-  function eligible({ width, height, screenWidth, screenHeight, coarse, mobile, slotWidth = width }) {
-    return Number.isFinite(width) && Number.isFinite(height) && width >= 720 && height >= 500 &&
-      slotWidth >= 640 && mobile !== true &&
-      (!coarse || (Number.isFinite(screenWidth) && Number.isFinite(screenHeight) && Math.min(screenWidth, screenHeight) >= 600));
+  function eligible({width,height,slotWidth=width}){
+    return Number.isFinite(width)&&Number.isFinite(height)&&width>=320&&height>=260&&slotWidth>=244;
   }
   function read() {
-    // Same-origin embedding shares viewport geometry only. 640px leaves room
-    // for page gutters, borders and a classic scrollbar at the720px outer limit.
     let viewport = window;
     try { if (window.parent !== window && window.parent.location.origin === location.origin) viewport = window.parent; } catch {}
     return { width: viewport.innerWidth, height: viewport.innerHeight, slotWidth: window.innerWidth,

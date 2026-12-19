@@ -1,49 +1,49 @@
 {
   "palettes": {
     "named": {
-      "nero": "#212121",
-      "bianco": "#eaeaea",
-      "rosso": "#ff0000",
-      "arancione": "#ff2800",
-      "verde": "#00DD00",
-      "giallo": "#FFF100",
-      "blu_yamaha": "#002cff",
-      "blu_tm": "#054e8c",
-      "azzurro_tm": "#0a5f95",
-      "verde_acqua": "#00DFB8",
-      "blu_husq_ktm": "#273a4d",
+      "nero": "#14161a",
+      "bianco": "#f5f2ee",
+      "rosso": "#e01023",
+      "arancione": "#ec5019",
+      "verde": "#6aa339",
+      "giallo": "#ffca08",
+      "elettrico": "#1149ec",
+      "petrolio": "#16415d",
+      "artico": "#2872ab",
+      "verde_acqua": "#00ae9e",
+      "notte": "#1b3049",
       "fucsia": "#b21d63",
       "viola": "#372752",
-      "grigio": "#616060",
-      "grigio_scuro": "#505050"
+      "grigio": "#b2b4b8",
+      "grigio_scuro": "#45484c"
     },
     "labels": {
-      "nero": "Nero",
-      "bianco": "Bianco",
-      "rosso": "Rosso",
+      "nero": "Grafite",
+      "bianco": "Avorio",
+      "rosso": "Rosso corsa",
       "arancione": "Arancione",
-      "verde": "Verde",
+      "verde": "Verde prato",
       "giallo": "Giallo",
-      "blu_yamaha": "Blu Yamaha",
-      "blu_tm": "Blu TM",
-      "azzurro_tm": "Azzurro TM",
+      "elettrico": "Blu elettrico",
+      "petrolio": "Blu petrolio",
+      "artico": "Blu artico",
       "verde_acqua": "Verde acqua",
-      "blu_husq_ktm": "Blu Husqvarna/KTM",
+      "notte": "Blu notte",
       "fucsia": "Fucsia",
       "viola": "Viola",
-      "grigio": "Grigio chiaro",
-      "grigio_scuro": "Grigio scuro"
+      "grigio": "Titanio",
+      "grigio_scuro": "Ardesia"
     },
     "seatAllowed": [
       "rosso",
       "arancione",
       "verde",
       "giallo",
-      "blu_tm",
-      "azzurro_tm",
-      "blu_yamaha",
+      "petrolio",
+      "artico",
+      "elettrico",
       "verde_acqua",
-      "blu_husq_ktm",
+      "notte",
       "fucsia",
       "viola",
       "nero",
@@ -56,11 +56,11 @@
       "arancione",
       "verde",
       "giallo",
-      "blu_tm",
-      "azzurro_tm",
-      "blu_yamaha",
+      "petrolio",
+      "artico",
+      "elettrico",
       "verde_acqua",
-      "blu_husq_ktm",
+      "notte",
       "fucsia",
       "viola",
       "nero",
@@ -73,82 +73,18 @@
       "arancione",
       "verde",
       "giallo",
-      "blu_tm",
-      "azzurro_tm",
-      "blu_yamaha",
+      "petrolio",
+      "artico",
+      "elettrico",
       "verde_acqua",
-      "blu_husq_ktm",
+      "notte",
       "fucsia",
       "viola",
       "nero",
       "grigio",
       "grigio_scuro",
       "bianco"
-    ],
-    "wdRacingAllowed": [
-      "nero",
-      "bianco",
-      "rosso",
-      "arancione",
-      "verde",
-      "giallo",
-      "blu_yamaha",
-      "blu_tm",
-      "azzurro_tm",
-      "verde_acqua",
-      "blu_husq_ktm",
-      "fucsia",
-      "viola",
-      "grigio",
-      "grigio_scuro"
     ]
-  },
-  "motoTextRules": {
-    "alwaysAllowed": [
-      "nero",
-      "bianco"
-    ],
-    "byBrandAllowed": {
-      "Honda": [
-        "rosso"
-      ],
-      "HM": [
-        "rosso"
-      ],
-      "Beta": [
-        "rosso"
-      ],
-      "Fantic": [
-        "rosso"
-      ],
-      "GasGas": [
-        "rosso"
-      ],
-      "Yamaha": [
-        "blu_yamaha"
-      ],
-      "TM": [
-        "blu_tm",
-        "azzurro_tm"
-      ],
-      "Suzuki": [
-        "giallo"
-      ],
-      "Husqvarna": [
-        "giallo",
-        "blu_husq_ktm"
-      ],
-      "Kawasaki": [
-        "verde"
-      ],
-      "KTM": [
-        "arancione"
-      ]
-    }
-  },
-  "logoRules": {
-    "wdFollowsMotoTextColor": true,
-    "allowWdOverride": false
   },
   "finishCatalog": {
     "similpelle": {
@@ -174,9 +110,9 @@
         "arancione",
         "verde",
         "giallo",
-        "blu_yamaha",
+        "elettrico",
         "verde_acqua",
-        "blu_husq_ktm",
+        "notte",
         "nero",
         "grigio",
         "grigio_scuro",
@@ -193,8 +129,8 @@
       "label": "Prisma",
       "allowedColors": [
         "rosso",
-        "blu_tm",
-        "blu_husq_ktm",
+        "petrolio",
+        "notte",
         "nero"
       ],
       "normalMapByColor": {
@@ -220,15 +156,15 @@
       "label": "Replica",
       "allowedColors": [
         "nero",
-        "azzurro_tm"
+        "artico"
       ],
       "normalMapByColor": {
         "nero": "restyle_replica_nero",
-        "azzurro_tm": "restyle_azzurro_tm_replica"
+        "artico": "restyle_artico_replica"
       },
       "roughnessMapByColor": {
         "nero": "restyle_replica_nero_roughness",
-        "azzurro_tm": "restyle_azzurro_tm_replica_roughness"
+        "artico": "restyle_artico_replica_roughness"
       }
     },
     "sphere": {

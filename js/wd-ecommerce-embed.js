@@ -46,7 +46,7 @@
       focusOnReady = transferFocus && document.activeElement === start;
       frame?.remove();
       frame = document.createElement('iframe');
-      frame.title = 'WDRacing: configuratore di selle con prezzi esemplificativi';
+      frame.title = 'Configuratore 3D di selle con prezzi di esempio';
       frame.setAttribute('sandbox', 'allow-scripts allow-same-origin');
       frame.setAttribute('referrerpolicy', 'no-referrer');
       frame.src = '/demo/ecommerce/?embed=1&theme=' + theme();
@@ -177,7 +177,7 @@
         status.textContent = host.dataset.expanded === 'fallback' ? 'Vista estesa nella pagina: lo schermo intero non è disponibile.' : '';
         const moveFocus = focusOnReady && (document.activeElement === start || document.activeElement === document.body);
         focusOnReady = false;
-        start.hidden = false;
+        start.hidden = true;
         start.disabled = true;
         start.textContent = 'Avvia demo';
         if (moveFocus && gate.allowed()) frame.focus();
@@ -194,13 +194,13 @@
     function updateAvailability() {
       const allowed = gate.allowed();
       host.dataset.available = String(allowed);
-      start.hidden = !allowed;
+      start.hidden = !allowed || ready;
       if (fullscreen) fullscreen.hidden = !allowed;
       if (!allowed) {
         clearTimeout(timeout);
         leaveExpandedFallback();
         poster.hidden = false; stage.hidden = true;
-        status.textContent = 'Esplora la demo interattiva da computer o tablet. Possiamo mostrarti come applicare il configuratore ai tuoi prodotti.';
+        status.textContent = 'Allarga la finestra per provare la demo interattiva.';
       } else if (frame && host.dataset.state !== 'error') {
         poster.hidden = true; stage.hidden = false;
         if (!ready) {

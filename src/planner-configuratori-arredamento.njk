@@ -6,16 +6,17 @@ pageStyle: "/css/service-demo-form.css"
 pageScript: "/js/service-demo-form.js"
 mainId: main-content
 breadcrumbLabel: Planner e arredamento
-title: "Planner e Configuratori per Arredamento B2B | SolveX AI3D"
-description: "Planner e configuratori B2B per produttori, rivenditori, showroom e reti vendita: composizioni, misure, finiture, prezzi e preventivi."
+title: "Planner per arredamento e mobili modulari | SolveX AI3D"
+description: "Aiuta rivenditori e progettisti a comporre i mobili nello spazio disponibile. Ogni modulo rispetta le misure e i vincoli del tuo catalogo."
 keywords: "planner arredamento B2B, configuratori arredamento, planner produttori mobili, software showroom"
 canonical: "https://solvex-ai3d.com/planner-configuratori-arredamento"
 openGraph:
-  title: "Planner e Configuratori per Arredamento B2B | SolveX AI3D"
-  description: "Composizioni, misure, finiture e preventivi per produttori, rivenditori, showroom e reti vendita."
+  image: "https://solvex-ai3d.com/assets/studio/hero.webp"
+  title: "Planner per arredamento e mobili modulari | SolveX AI3D"
+  description: "Aiuta rivenditori e progettisti a comporre i mobili nello spazio disponibile. Ogni modulo rispetta le misure e i vincoli del tuo catalogo."
 twitter:
-  title: "Planner e Configuratori per Arredamento B2B | SolveX AI3D"
-  description: "Strumenti B2B su misura per comporre prodotti, verificare vincoli e preparare offerte."
+  title: "Planner per arredamento e mobili modulari | SolveX AI3D"
+  description: "Aiuta rivenditori e progettisti a comporre i mobili nello spazio disponibile. Ogni modulo rispetta le misure e i vincoli del tuo catalogo."
 ---
 {% extends "layouts/base.njk" %}
 {% from "partials/marketing-components.njk" import processSteps, faq, visualCardRail, finalCta, functionIcon, cardDetail with context %}
@@ -86,49 +87,17 @@ twitter:
 
 {% block content %}
 {% set mainBeforeFormWhitespace47 %}<main id="main-content">
-  <section class="page-hero page-hero--compact page-hero--text">
-    <div class="page-hero__layout container">
-      <div class="page-hero__copy">
-        <h1><span class="statement-line"><span class="gradient-text">Planner e configuratori</span> per arredamento.</span> <span class="statement-line">Pensati per produttori e rivenditori.</span></h1>
-        <div class="hero-introduction">
-        <p class="hero-lead">Composizioni, misure e finiture in uno strumento B2B che aiuta showroom e reti vendita a preparare offerte coerenti con il catalogo.</p>
-        <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="/contattaci#contatti">Richiedi un preventivo <span aria-hidden="true">↗</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Richiedi una Demo gratuita <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--rail" aria-labelledby="composition-title">
+<section class="sx-lead">
+<h1>Planner per arredamento <span class="gradient-text">e prodotti modulari.</span></h1>
+<p>Aiuta rivenditori e progettisti a comporre i mobili nello spazio disponibile. Ogni modulo rispetta le misure e i vincoli del tuo catalogo.</p>
+<div class="sx-actions"><a class="sx-primary" data-cta-role="quote" href="#demo-form">Parliamo dei tuoi moduli</a><a class="sx-link" data-cta-role="explore" href="#funzioni">Prova le misure <span aria-hidden="true">↓</span></a></div></section>
+<section class="sx-wrap sx-island" id="funzioni" data-sx="planner"><div class="sx-shot"><img src="/assets/studio/3N0.webp" id="sx-picture" alt="Isola in noce da 180 cm" width="1020" height="678" fetchpriority="high"></div><div class="sx-options"><h2>Quanto spazio hai?</h2><p>Prova una composizione lineare con moduli da 60 cm. Scegli la lunghezza disponibile per vedere quanti ne entrano.</p><div class="sx-choice" hidden><fieldset><legend>Spazio disponibile</legend><div class="sx-switch">{% for val in [150,200,260] %}<label><input type="radio" name="sx-wall" value="{{ val }}"{% if val == 200 %} checked{% endif %}><span>{{ val }} cm</span></label>{% endfor %}</div></fieldset></div><div class="sx-track"><div id="sx-meter"></div></div><strong id="sx-plan" aria-live="polite">3 moduli da 60 cm · 20 cm liberi</strong><p class="sx-legal">Esempio semplificato, senza distanze tecniche di posa.</p></div></section>  <section class="section section--rail" aria-labelledby="composition-title">
     <div class="section-heading rail-heading">
       <span class="section-kicker">Composizione</span>
-      <h2 id="composition-title">Comporre senza perdere il controllo del catalogo.</h2>
+      <h2 id="composition-title">Dalle misure alla composizione.</h2>
       <p>Il planner traduce moduli, misure e relazioni tecniche in un’esperienza utilizzabile da chi presenta, configura o vende il prodotto.</p>
     </div>
     {{ visualCardRail("planner-scenarios", "Scenari di composizione per arredamento", compositionItems) }}
-  </section>
-
-  <section class="section section--tinted" aria-labelledby="planner-functions-title">
-    <div class="container">
-      <div class="section-heading" id="funzioni">
-        <span class="section-kicker">Funzioni</span>
-        <h2 id="planner-functions-title"><span class="statement-line">Dalla composizione.</span> <span class="statement-line">Alla proposta commerciale.</span></h2>
-        <p>Ogni funzione viene dimensionata su catalogo, utenti e risultato che il processo deve produrre.</p>
-      </div>
-      <div class="feature-grid">
-        <article class="card" data-card-accent="blue">{{ functionIcon("documents") }}<span class="card__label">Catalogo</span><h3>Moduli e <span class="accent-text">collezioni</span></h3><p>Prodotti, componenti e famiglie organizzati per costruire composizioni coerenti.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[0]) }}</article>
-        <article class="card" data-card-accent="violet">{{ functionIcon("rules") }}<span class="card__label">Tecnica</span><h3>Misure e <span class="accent-text">vincoli</span></h3><p>Controlli su dimensioni, adiacenze e incompatibilità quando le regole sono definibili.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[1]) }}</article>
-        <article class="card" data-card-accent="blue">{{ functionIcon("configuration") }}<span class="card__label">Materiali</span><h3>Finiture e <span class="accent-text">varianti</span></h3><p>Colori e materiali associati ai prodotti secondo disponibilità e combinazioni ammesse.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[2]) }}</article>
-        <article class="card" data-card-accent="blue">{{ functionIcon("configuration") }}<span class="card__label">Visuale</span><h3>Vista <span class="accent-text">2D o 3D</span></h3><p>La rappresentazione viene scelta in base a ciò che utente e cliente devono comprendere.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[3]) }}</article>
-        <article class="card" data-card-accent="teal">{{ functionIcon("users") }}<span class="card__label">Spazio</span><h3><span class="accent-text">Ambienti</span></h3><p>Dimensioni e contesto possono guidare il posizionamento quando fanno parte del caso d’uso.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[4]) }}</article>
-        <article class="card" data-card-accent="orange">{{ functionIcon("pricing") }}<span class="card__label">Commerciale</span><h3><span class="accent-text">Prezzi</span> e preventivi</h3><p>Composizione, listini e regole possono alimentare riepiloghi e documenti di offerta.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[5]) }}</article>
-        <article class="card" data-card-accent="teal">{{ functionIcon("users") }}<span class="card__label">Utenti</span><h3><span class="accent-text">Dealer e agenti</span></h3><p>Ruoli e visibilità supportano i diversi attori della rete commerciale.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[6]) }}</article>
-        <article class="card" data-card-accent="green">{{ functionIcon("saves") }}<span class="card__label">Continuità</span><h3><span class="accent-text">Salvataggio</span> e condivisione</h3><p>Le composizioni possono essere riprese, condivise o trasformate in una richiesta.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[7]) }}</article>
-        <article class="card" data-card-accent="magenta">{{ functionIcon("integrations") }}<span class="card__label">Sistemi</span><h3><span class="accent-text">Integrazioni</span></h3><p>Cataloghi, listini, CRM o altri strumenti vengono collegati solo dopo analisi delle interfacce.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[8]) }}</article>
-      </div>
-    </div>
   </section>
 
   <section class="section container" aria-labelledby="planner-proof-title">
@@ -144,22 +113,11 @@ twitter:
     </div>
   </section>
 
-  <section class="section section--tinted" aria-labelledby="planner-process-title">
-    <div class="container">
-      <div class="section-heading"><span class="section-kicker">Processo</span><h2 id="planner-process-title"><span class="statement-line">Catalogo e vincoli.</span> <span class="statement-line">Vengono prima della tecnologia visuale.</span></h2><p>Il livello di rappresentazione viene scelto dopo aver chiarito composizione, regole, utenti e risultato commerciale.</p></div>
-      {{ processSteps(processItems) }}
-    </div>
-  </section>
-
   <section class="section container" aria-labelledby="faq-title">
     <div class="section-heading section-heading--center"><h2 id="faq-title"><span class="statement-line"><span class="gradient-text">Domande</span> su planner e configuratori</span> <span class="statement-line">per arredamento.</span></h2></div>
     {{ faq(faqItems) }}
   </section>
 
   {% endset %}{{ mainBeforeFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}{% include "partials/service-demo-form.njk" %}{% set mainAfterFormWhitespace47 %}
-
-  <section class="section section--compact container">
-    {{ finalCta("Il tuo catalogo richiede composizioni, vincoli e offerte?", "Descrivi prodotti, utenti e passaggi commerciali: valutiamo moduli, misure e documenti necessari alla tua rete vendita.", "Richiedi un preventivo", false, "/contattaci#contatti") }}
-  </section>
 </main>{% endset %}{{ mainAfterFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}
 {% endblock %}

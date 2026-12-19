@@ -1,6 +1,6 @@
 {
   "id": "restyle",
-  "name": "RESTYLE",
+  "name": "Modello 01",
   "glb": "./assets/models/restyle/restyle.glb",
   "meshSlots": {
     "seatColor": [
@@ -14,9 +14,6 @@
     ],
     "ribsMiniColor": [
       "seat_rib_lower"
-    ],
-    "wdColor": [
-      "wd_logo"
     ]
   },
   "finishSlots": {
@@ -69,44 +66,6 @@
       "default": "grip"
     }
   },
-  "brandLogo": {
-    "enabled": true,
-    "byBrand": {
-      "Honda": [
-        "logo_honda"
-      ],
-      "Yamaha": [
-        "logo_yamaha"
-      ],
-      "TM": [
-        "logo_tm"
-      ],
-      "Fantic": [
-        "logo_fantic"
-      ],
-      "GasGas": [
-        "logo_gasgas"
-      ],
-      "Husqvarna": [
-        "logo_husqvarna"
-      ],
-      "Beta": [
-        "logo_beta"
-      ],
-      "Suzuki": [
-        "logo_suzuki"
-      ],
-      "Kawasaki": [
-        "logo_kawasaki"
-      ],
-      "KTM": [
-        "logo_ktm"
-      ],
-      "HM": [
-        "logo_hm"
-      ]
-    }
-  },
   "materialProfiles": {
     "default": {
       "similpelle": {
@@ -144,11 +103,11 @@
       "replica": {
         "normalMapByColor": {
           "nero": "restyle_replica_nero",
-          "azzurro_tm": "restyle_azzurro_tm_replica"
+          "artico": "restyle_artico_replica"
         },
         "roughnessMapByColor": {
           "nero": "restyle_replica_nero_roughness",
-          "azzurro_tm": "restyle_azzurro_tm_replica_roughness"
+          "artico": "restyle_artico_replica_roughness"
         }
       },
       "sphere": {
@@ -203,7 +162,7 @@
       "invertY": true,
       "invertX": true
     },
-    "restyle_azzurro_tm_replica": {
+    "restyle_artico_replica": {
       "file": "./assets/maps/d074db1cc23143a711b7ba8cbd74589cf38e07633ee61e73a051b04a9d9bc9a4.jpg",
       "level": 3,
       "uScale": 1,
@@ -259,7 +218,7 @@
       "invertY": true,
       "invertX": true
     },
-    "restyle_azzurro_tm_replica_no_patch": {
+    "restyle_artico_replica_no_patch": {
       "file": "./assets/maps/9e5c8a3264da28639dcc4f44d94a8df2d3a7c16db6d3367eb9769d0ff67fc329.jpg",
       "level": 3,
       "uScale": 1,
@@ -317,7 +276,7 @@
       "invertY": true,
       "invertX": false
     },
-    "restyle_azzurro_tm_replica_roughness": {
+    "restyle_artico_replica_roughness": {
       "file": "./assets/maps/038ef11b00d239a66fea08b159d1c51f80f2a780d1dd9808ff8ba7abb62429da.jpg",
       "level": 2,
       "uScale": 1,
@@ -373,7 +332,7 @@
       "invertY": true,
       "invertX": false
     },
-    "restyle_azzurro_tm_replica_roughness_no_patch": {
+    "restyle_artico_replica_roughness_no_patch": {
       "file": "./assets/maps/b5f91d96bdb3717eb08b505a6616c9b4d6a2298a24317e9b7b929d9e81237cbd.jpg",
       "level": 2,
       "uScale": 1,
@@ -408,11 +367,11 @@
       "ribsMiniColor"
     ],
     "slotLabels": {
-      "seatColor": "Centrale",
-      "borderColor": "Laterale",
-      "ribsColor": "Righe grandi",
-      "ribsMiniColor": "Righe piccole"
+      "seatColor": "Seduta",
+      "borderColor": "Fianchi",
+      "ribsColor": "Fasce",
+      "ribsMiniColor": "Inserti"
     }
   },
-  "notes": "Quattro zone, materiali e loghi originali. Prezzi e veicoli dimostrativi."
+  "notes": "Doppia fascia con quattro zone configurabili."
 }

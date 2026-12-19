@@ -13,7 +13,7 @@
   <meta property="og:description" content="{{ openGraph.description }}">
   <meta property="og:url" content="{{ canonical }}">
   <meta property="og:image" content="{{ openGraph.image or site.logoUrl }}">
-  <meta name="twitter:card" content="summary">
+  <meta name="twitter:card" content="{% if openGraph.image %}summary_large_image{% else %}summary{% endif %}">
   <meta name="twitter:title" content="{{ twitter.title }}">
   <meta name="twitter:description" content="{{ twitter.description }}">
   <meta name="twitter:image" content="{{ twitter.image or openGraph.image or site.logoUrl }}">
@@ -62,3 +62,6 @@
   {% if cardDetails46.pages[pageKey] %}<link rel="stylesheet" href="/css/project-proof-galleries.css"><script src="/js/project-proof-galleries.js" defer></script>{% endif %}
   {% if pageStyle %}<link rel="stylesheet" href="{{ pageStyle }}">{% endif %}
   <link rel="stylesheet" href="/css/cookie-banner.css">
+
+  {% if pageKey in ["home","configurators","ecommerce","cpq","planner","automation","about","contact"] %}<link rel="stylesheet" href="/css/solvex-studio.css">{% endif %}
+  {% if pageKey in ["cpq","planner","automation"] %}<script defer src="/js/isola.js"></script>{% endif %}

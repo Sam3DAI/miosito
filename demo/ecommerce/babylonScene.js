@@ -41,11 +41,14 @@ window.WDScene = (function () {
   function createEngine(canvas) {
     const engine = new BABYLON.Engine(canvas, true, {
       antialias: true,
-      preserveDrawingBuffer: true,
+      preserveDrawingBuffer: false,
       stencil: true,
-      adaptToDeviceRatio: true
+      adaptToDeviceRatio: false
     });
 
+    // Cap the pixel budget on high-density phones while keeping leather grain legible.
+    const cap=window.matchMedia('(pointer:coarse)').matches ? 1.5 : 2;
+    engine.setHardwareScalingLevel(1 / Math.min(cap, window.devicePixelRatio || 1));
     engine.loadingScreen = {
       displayLoadingUI() {},
       hideLoadingUI() {}
@@ -105,7 +108,7 @@ window.WDScene = (function () {
       const auto = scene.__wdAutoRotate;
       if (!auto || !auto.enabled) return;
       if (Date.now() < auto.resumeAt) return;
-      camera.alpha += auto.speed;
+      camera.alpha += auto.speed * Math.min(2, engine.getDeltaTime() / (1000/60));
     });
 
     let inView=true;
@@ -213,7 +216,7 @@ window.WDScene = (function () {
         node.dispose(false, false);
         materials.forEach(material=>material.dispose(false,false));
       } catch (err) {
-        console.warn("[WD] disposeModelNodes warning:", err);
+        console.warn("3D · disposeModelNodes", err);
       }
     });
 
@@ -351,8 +354,7 @@ function getFocusTarget(area, bounds) {
 
     case "brand":
       return {
-        // STESSA FAMIGLIA DEL MODELLO,
-        // ma con leggero focus verso il logo Honda
+        // Vista laterale dei fianchi.
         alpha: 2.70,
         beta: 1.4,
         target: new BABYLON.Vector3(
@@ -430,7 +432,14 @@ function getFocusTarget(area, bounds) {
       (result.transformNodes||[]).forEach(node=>node.dispose());
       return null;
     }
-    const importedMeshes = getImportedRenderableMeshes(result);
+    const importedMeshes = getImportedRenderableMeshes(result).filter(mesh=>{
+      if(!opts.allowed || opts.allowed.has(mesh.name)) return true;
+      // Do not display unlisted geometry, even if a stale model is still cached.
+      mesh.setEnabled(false);
+      mesh.dispose(false,false);
+      return false;
+    });
+    if(!importedMeshes.length) throw Error('Sella senza geometria visibile');
 
     importedMeshes.forEach((m) => {
       try { m.setEnabled(true); } catch {}
@@ -527,23 +536,8 @@ focusCameraToArea(scene, camera, "model",{immediate:true});
         if ("roughness" in mat) mat.roughness = 0.78;
         if ("environmentIntensity" in mat) mat.environmentIntensity = 0.9;
         break;
-      case "logo":
-        if ("roughness" in mat) mat.roughness = 0.5;
-        break;
-      case "brandLogo":
-        if ("roughness" in mat) mat.roughness = 0.42;
-        if ("environmentIntensity" in mat) mat.environmentIntensity = 1.1;
-        break;
     }
-
-    if ("clearCoat" in mat && mat.clearCoat) {
-      mat.clearCoat.isEnabled = role === "logo" || role === "brandLogo";
-
-      if (mat.clearCoat.isEnabled) {
-        mat.clearCoat.intensity = role === "brandLogo" ? 0.18 : 0.10;
-        mat.clearCoat.roughness = role === "brandLogo" ? 0.35 : 0.40;
-      }
-    }
+    if (mat.clearCoat) mat.clearCoat.isEnabled=false;
 
     if (typeof mat.markAsDirty === "function") {
       mat.markAsDirty(BABYLON.Material.AllDirtyFlag);
@@ -554,8 +548,7 @@ focusCameraToArea(scene, camera, "model",{immediate:true});
     if (!name) return "generic";
     if (name === "seat_top") return "seat";
     if (name === "seat_base") return "border";
-    if (name === "wd_logo") return "logo";
-    if (name.startsWith("logo_")) return "brandLogo";
+    if (name.startsWith("x_borders")) return "ribs";
     if (
       name === "seat_rib_upper" ||
       name === "seat_rib_lower" ||
@@ -576,7 +569,7 @@ focusCameraToArea(scene, camera, "model",{immediate:true});
   }
 
   function applyColorToMeshes(meshesByName, meshNames, hexColor) {
-    const col3 = BABYLON.Color3.FromHexString(hexColor);
+    const col3 = BABYLON.Color3.FromHexString(hexColor).toLinearSpace();
 
     meshNames.forEach((name) => {
       const mesh = meshesByName.get(name);

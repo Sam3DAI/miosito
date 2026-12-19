@@ -6,16 +6,16 @@ pageStyle: "/css/service-demo-form.css"
 pageScript: "/js/service-demo-form.js"
 mainId: main-content
 breadcrumbLabel: Automazioni AI
-title: "Automazioni AI per Processi Commerciali | SolveX AI3D"
-description: "Automazioni AI integrate in form, email, CRM e portali per leggere documenti, classificare richieste e supportare workflow commerciali supervisionati."
+title: "Automazioni AI per email, preventivi e CRM | SolveX AI3D"
+description: "Trasforma email e documenti in richieste ordinate, pronte per il tuo CRM. Il commerciale verifica i dati mancanti e approva la risposta."
 keywords: "automazioni AI processi commerciali, AI documenti PDF, automazione CRM, assistenti interni AI"
 canonical: "https://solvex-ai3d.com/automazioni-ai-business"
 openGraph:
-  title: "Automazioni AI per Processi Commerciali | SolveX AI3D"
-  description: "AI inserita in punti precisi del workflow per leggere dati, preparare bozze e supportare attività commerciali supervisionate."
+  title: "Automazioni AI per email, preventivi e CRM | SolveX AI3D"
+  description: "Trasforma email e documenti in richieste ordinate, pronte per il tuo CRM. Il commerciale verifica i dati mancanti e approva la risposta."
 twitter:
-  title: "Automazioni AI per Processi Commerciali | SolveX AI3D"
-  description: "Automazioni contestuali e supervisionate per documenti, richieste, CRM e portali B2B."
+  title: "Automazioni AI per email, preventivi e CRM | SolveX AI3D"
+  description: "Trasforma email e documenti in richieste ordinate, pronte per il tuo CRM. Il commerciale verifica i dati mancanti e approva la risposta."
 ---
 {% extends "layouts/base.njk" %}
 {% from "partials/marketing-components.njk" import processSteps, faq, visualCardRail, finalCta, functionIcon, cardDetail with context %}
@@ -90,46 +90,14 @@ twitter:
 
 {% block content %}
 {% set mainBeforeFormWhitespace47 %}<main id="main-content">
-  <section class="page-hero page-hero--compact page-hero--text">
-    <div class="page-hero__layout container">
-      <div class="page-hero__copy">
-        <h1><span class="statement-line"><span class="gradient-text">Automazioni AI</span>.</span> <span class="statement-line">Integrate nei processi commerciali.</span></h1>
-        <div class="hero-introduction">
-        <p class="hero-lead">L’AI entra in punti precisi di un processo già definito, per leggere informazioni, preparare bozze e collegare strumenti mantenendo controlli e responsabilità umane.</p>
-        <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="/contattaci#contatti">Richiedi un preventivo <span aria-hidden="true">↗</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#demo-form">Richiedi una Demo gratuita <span aria-hidden="true">↓</span></a>
-        </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--compact container" aria-labelledby="ai-approach-title">
-    <div class="section-heading">
-      <span class="section-kicker">AI nel flusso</span>
-      <h2 id="ai-approach-title"><span class="statement-line">Elaborare dove serve.</span> <span class="statement-line">Verificare prima dell’azione.</span></h2>
-      <p>Input autorizzato, elaborazione circoscritta, controllo umano e output destinato al sistema corretto.</p>
-    </div>
-  </section>
-
-  <section class="section container" aria-labelledby="role-title">
-    <div class="split-panel">
-      <div class="split-panel__lead">
-        <span class="section-kicker">Ruolo dell’AI</span>
-        <h2 id="role-title">L’AI serve quando migliora un’attività.</h2>
-      </div>
-      <div class="split-panel__body">
-        <p>Prima si chiariscono processo, dati e responsabilità. Poi si valuta se l’AI può ridurre un passaggio ripetitivo, preparare informazioni o assistere una decisione.</p>
-        <p>Non proponiamo pacchetti indistinti o sostituzione completa delle persone: ogni automazione deve avere confini, controlli e un modo chiaro per gestire le eccezioni.</p>
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--rail" aria-labelledby="uses-title">
+<section class="sx-lead">
+<h1>Automazioni AI <span class="gradient-text">per chi vende.</span></h1>
+<p>Trasforma email e documenti in richieste ordinate, pronte per il tuo CRM. Il commerciale verifica i dati mancanti e approva la risposta.</p>
+<div class="sx-actions"><a class="sx-primary" data-cta-role="quote" href="#demo-form">Parliamo del processo</a><a class="sx-link" data-cta-role="explore" href="#esempio-ai">Guarda un esempio <span aria-hidden="true">↓</span></a></div></section>
+<section class="sx-wrap sx-island sx-inbox" id="esempio-ai" data-sx="ai"><div class="sx-options"><div class="sx-choice" hidden><fieldset><legend>Seleziona un’email di esempio</legend><div class="sx-switch"><label><input type="radio" name="sx-case" value="0" checked><span>Richiesta</span></label><label><input type="radio" name="sx-case" value="1"><span>Modifica</span></label></div></fieldset></div><h2 id="sx-email">“Ci servono 12 tavoli da 180 cm con piano in noce. Riuscite a consegnarli a fine marzo?”</h2></div><div class="sx-options" aria-live="polite"><small>Dati estratti</small><h2 id="sx-extract">12 tavoli · 180 cm · Noce</h2><small>Da verificare</small><p id="sx-check">Chiedere la larghezza e il luogo di consegna. Verificare la disponibilità prima di confermare la data.</p><p class="sx-legal">Simulazione con esempi predefiniti. Nessun dato inviato.</p></div></section>  <section class="section section--rail" aria-labelledby="uses-title">
       <div class="section-heading rail-heading" id="casi-uso">
         <span class="section-kicker">Casi d’uso</span>
-        <h2 id="uses-title">Punti concreti in cui l’AI può supportare il lavoro.</h2>
+        <h2 id="uses-title">Dove puoi usare l’AI.</h2>
         <p>Ogni caso viene verificato su qualità dei dati, impatto dell’errore e livello di supervisione necessario.</p>
       </div>
     {{ visualCardRail("automation-uses", "Casi d’uso per automazioni AI", useItems) }}
@@ -153,27 +121,6 @@ twitter:
     </div>
   </section>
 
-  <section class="section section--tinted" aria-labelledby="ai-flow-title">
-    <div class="container">
-      <div class="section-heading section-heading--center"><span class="section-kicker">Come funziona</span><h2 id="ai-flow-title">Dal documento al sistema di lavoro.</h2><p>Il documento viene elaborato e controllato prima che le informazioni passino al CRM, al portale o alla preparazione dell’offerta.</p></div>
-      <ul class="function-grid" aria-label="Fasi di un'automazione AI supervisionata">
-        <li class="editorial-card" data-card-accent="blue">{{ functionIcon("documents") }}<strong><span class="accent-text">PDF</span>, form o email</strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[0]) }}</li>
-        <li class="editorial-card" data-card-accent="blue">{{ functionIcon("documents") }}<strong><span class="accent-text">Estrazione</span> o classificazione</strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[1]) }}</li>
-        <li class="editorial-card" data-card-accent="violet">{{ functionIcon("rules") }}<strong>Regole e <span class="accent-text">controlli</span></strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[2]) }}</li>
-        <li class="editorial-card" data-card-accent="violet">{{ functionIcon("revisions") }}<strong><span class="accent-text">Revisione</span> umana</strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[3]) }}</li>
-        <li class="editorial-card" data-card-accent="magenta">{{ functionIcon("integrations") }}<strong><span class="accent-text">CRM</span></strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[4]) }}</li>
-        <li class="editorial-card" data-card-accent="magenta">{{ functionIcon("integrations") }}<strong><span class="accent-text">Portale</span></strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[5]) }}</li>
-        <li class="editorial-card" data-card-accent="blue">{{ functionIcon("documents") }}<strong><span class="accent-text">Documento</span></strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[6]) }}</li>
-        <li class="editorial-card" data-card-accent="violet">{{ functionIcon("revisions") }}<strong><span class="accent-text">Tracciamento</span></strong>{{ cardDetail(cardDetails46.pages[pageKey].functions[7]) }}</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="section container" aria-labelledby="ai-process-title">
-    <div class="section-heading"><span class="section-kicker">Metodo</span><h2 id="ai-process-title"><span class="statement-line">Si parte da un caso circoscritto.</span></h2><p>Un primo flusso permette di verificare output, controlli e integrazioni prima di ampliare l’automazione.</p></div>
-    {{ processSteps(processItems) }}
-  </section>
-
   <section class="section section--tinted" aria-labelledby="faq-title">
     <div class="container">
       <div class="section-heading section-heading--center"><h2 id="faq-title"><span class="gradient-text">Domande</span> sulle automazioni AI commerciali.</h2></div>
@@ -182,9 +129,5 @@ twitter:
   </section>
 
   {% endset %}{{ mainBeforeFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}{% include "partials/service-demo-form.njk" %}{% set mainAfterFormWhitespace47 %}
-
-  <section class="section section--compact container">
-    {{ finalCta("C'è un passaggio ripetitivo che rallenta il processo?", "Descrivi input, output e controllo attuale: valuteremo se l’AI è utile e dove inserirla.", "Richiedi un preventivo", false, "/contattaci#contatti") }}
-  </section>
 </main>{% endset %}{{ mainAfterFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}
 {% endblock %}

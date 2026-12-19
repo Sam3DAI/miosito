@@ -35,25 +35,8 @@
     name: manifest.name || id.toUpperCase(),
     notes: manifest.notes || "",
     glb: manifest.glb || "",
-    pricing: manifest.pricing || {
-      basePriceSource: "ecommerce",
-      referenceBasePrice: 0,
-      brandLogoExtra: 0,
-      individualCustomization: {
-        enabled: false,
-        type: null,
-        amount: 0,
-        label: null
-      }
-    },
     meshSlots: manifest.meshSlots || {},
     finishSlots: manifest.finishSlots || {},
-    brandLogo: manifest.brandLogo || {
-      enabled: false,
-      byBrand: {}
-    },
-
-    // QUESTA ERA LA PARTE MANCANTE
     ui: manifest.ui || {},
 
     materialProfiles: manifest.materialProfiles || {
@@ -82,13 +65,15 @@
 
     const models = [];
 
-    for (const entry of modelManifestEntries) {
+    const manifests = await Promise.all(modelManifestEntries.map(async entry => {
       if (!entry?.file) {
         throw new Error(`Manifest senza file per modello ${entry?.id || "(sconosciuto)"}`);
       }
 
       const manifest = await fetchJson(entry.file);
-      const normalized = normalizeModelManifest(manifest, entry.id);
+      return normalizeModelManifest(manifest, entry.id);
+    }));
+    for (const normalized of manifests) {
 
       mergeMapLibrary(
         mergedNormalMapLibrary,
@@ -110,8 +95,6 @@
     return {
       palettes: base.palettes || {},
       finishCatalog: base.finishCatalog || {},
-      motoTextRules: base.motoTextRules || {},
-      logoRules: base.logoRules || {},
       normalMapLibrary: mergedNormalMapLibrary,
       roughnessMapLibrary: mergedRoughnessMapLibrary,
       models

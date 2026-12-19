@@ -147,6 +147,14 @@
   const detailTitle = document.getElementById(detailDialog.getAttribute("aria-labelledby"));
   const openDetail = prepareDialog(detailDialog);
   if (!detailBody || !detailTitle || !openDetail) return;
+  detailDialog.addEventListener('click',e=>{
+    const a=e.target.closest('a[href="#demo-form"]');
+    const t=document.getElementById('demo-form');
+    if(!a||!t||modifiedClick(e))return;
+    e.preventDefault();
+    detailDialog.addEventListener('close',()=>{t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'start'});},{once:true});
+    detailDialog.close();
+  });
   document.querySelectorAll("details[data-card-detail]").forEach(function (fallback) {
     const trigger = fallback.querySelector("summary[data-detail-trigger]");
     const content = fallback.querySelector("[data-detail-content]");

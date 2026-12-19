@@ -6,26 +6,22 @@ pageStyle: "/css/service-demo-form.css"
 pageScript: "/js/service-demo-form.js"
 mainId: main-content
 breadcrumbLabel: Configuratori e-commerce
-title: "Configuratori E-commerce su Misura | SolveX AI3D"
-description: "Configuratori e-commerce su misura per guidare varianti, materiali, accessori, prezzi e ordini, con integrazioni valutate sulla piattaforma esistente."
+title: "Configuratori 3D per e-commerce su misura | SolveX AI3D"
+description: "Il cliente personalizza il prodotto, vede il prezzo aggiornato e ritrova ogni scelta nel carrello. Progettiamo il configuratore sulle varianti del tuo negozio."
 keywords: "configuratori e-commerce su misura, prodotti personalizzabili, configuratore WooCommerce, configuratore PrestaShop"
 canonical: "https://solvex-ai3d.com/configuratori-ecommerce"
 openGraph:
-  title: "Configuratori E-commerce su Misura | SolveX AI3D"
-  description: "Percorsi guidati per scegliere varianti, applicare regole e portare una configurazione verso carrello e ordine."
+  image: "https://solvex-ai3d.com/assets/images/wd47-poster-1200.webp"
+  title: "Configuratori 3D per e-commerce su misura | SolveX AI3D"
+  description: "Il cliente personalizza il prodotto, vede il prezzo aggiornato e ritrova ogni scelta nel carrello. Progettiamo il configuratore sulle varianti del tuo negozio."
 twitter:
-  title: "Configuratori E-commerce su Misura | SolveX AI3D"
-  description: "Configurazione guidata di prodotti personalizzabili, con integrazioni valutate sullo store esistente."
+  title: "Configuratori 3D per e-commerce su misura | SolveX AI3D"
+  description: "Il cliente personalizza il prodotto, vede il prezzo aggiornato e ritrova ogni scelta nel carrello. Progettiamo il configuratore sulle varianti del tuo negozio."
 ---
 {% extends "layouts/base.njk" %}
 {% from "partials/marketing-components.njk" import processSteps, faq, visualCardRail, finalCta, functionIcon, cardDetail with context %}
 
 {% block headExtras %}
-  <style>
-    .sx-other-demo { display: none; }
-    .wd46-embed[data-available="false"] .sx-other-demo { display: block; padding: 1rem; margin: 0; font-size: .95rem; }
-    .sx-other-demo a { color: var(--sx-blue-deep); text-decoration: underline; }
-  </style>
   <link rel="stylesheet" href="/css/wd-ecommerce-embed.css">
   <script src="/js/wd-availability.js" defer></script>
   <script src="/js/wd-ecommerce-embed.js" defer></script>
@@ -96,83 +92,21 @@ twitter:
 
 {% block content %}
 {% set mainBeforeFormWhitespace47 %}<main id="main-content">
-  <section class="page-hero page-hero--compact page-hero--text">
-    <div class="page-hero__layout container">
-      <div class="page-hero__copy">
-        <h1><span class="statement-line"><span class="gradient-text">Configuratori <span class="word-keep">e-commerce</span></span> su misura.</span> <span class="statement-line">Per prodotti personalizzabili.</span></h1>
-        <div class="hero-introduction">
-        <p class="hero-lead">Il cliente confronta materiali e colori, vede il prezzo aggiornato e sceglie la variante da mettere nel carrello. Progettiamo il configuratore a partire dal tuo catalogo e dalla piattaforma che usi.</p>
-        <div class="cta-group">
-          <a class="button button--page button--quote" data-cta-role="quote" href="#demo-form">Valuta l’integrazione <span aria-hidden="true">↓</span></a>
-          <a class="button button--page button--explore" data-cta-role="explore" href="#prova-ecommerce">Guarda la demo <span aria-hidden="true">↓</span></a>
-        </div>
-      </div>
-      </div>
-    </div>
-  </section>
-
+<section class="sx-lead">
+<h1>Configuratori 3D <span class="gradient-text">per e-commerce.</span></h1>
+<p>Il cliente personalizza il prodotto, vede il prezzo aggiornato e ritrova ogni scelta nel carrello. Progettiamo il configuratore sulle varianti del tuo negozio.</p>
+<div class="sx-actions"><a class="sx-primary" data-cta-role="quote" href="#demo-form">Parliamo del tuo catalogo</a><a class="sx-link" data-cta-role="explore" href="#prova-ecommerce">Prova il configuratore <span aria-hidden="true">↓</span></a></div></section>
   {% include "partials/wd-ecommerce-demo.njk" %}
-
-  <section class="section section--rail" aria-labelledby="need-title">
-    <div class="section-heading rail-heading">
-      <span class="section-kicker">Quando serve</span>
-      <h2 id="need-title"><span class="statement-line">Quando scegliere il prodotto</span> <span class="statement-line">richiede più di un elenco di opzioni.</span></h2>
-      <p>Il configuratore diventa utile quando la personalizzazione influenza compatibilità, prezzo, anteprima o dati che devono arrivare all’ordine.</p>
-    </div>
-    {{ visualCardRail("ecommerce-needs", "Scenari che richiedono una scelta guidata", needItems) }}
-  </section>
-
-  <section class="section section--tinted" aria-labelledby="guided-title">
-    <div class="container split-panel">
-      <div class="split-panel__lead">
-        <span class="section-kicker">Esperienza guidata</span>
-        <h2 id="guided-title">Ogni scelta mostra solo ciò che ha senso.</h2>
-        <p>L’interfaccia accompagna l’utente senza nascondere informazioni importanti o promettere combinazioni che il catalogo non consente.</p>
-      </div>
-      <div class="split-panel__body">
-        <ul class="check-list">
-          <li>Passaggi ordinati secondo il modo in cui viene scelto il prodotto.</li>
-          <li>Spiegazioni contestuali per opzioni tecniche o poco immediate.</li>
-          <li>Riepilogo sempre leggibile prima del passaggio successivo.</li>
-          <li>Errori e incompatibilità comunicati nel momento utile.</li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <section class="section container" aria-labelledby="features-title">
-    <div class="section-heading" id="funzioni">
-      <span class="section-kicker">Funzioni</span>
-      <h2 id="features-title"><span class="statement-line">Le funzioni dipendono dal prodotto.</span> <span class="statement-line">E dal flusso di acquisto.</span></h2>
-      <p>Partiamo da regole, dati da raccogliere e informazioni da trasferire all’ordine.</p>
-    </div>
-    <div class="feature-grid">
-      <article class="card" data-card-accent="violet">{{ functionIcon("rules") }}<span class="card__label">Regole</span><h3>Compatibilità e <span class="accent-text">vincoli</span></h3><p>Combinazioni consentite, dipendenze e messaggi aiutano a evitare configurazioni non valide.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[0]) }}</article>
-      <article class="card" data-card-accent="orange">{{ functionIcon("pricing") }}<span class="card__label">Listino</span><h3><span class="accent-text">Prezzo</span> dinamico</h3><p>Il totale può seguire varianti e maggiorazioni quando i dati commerciali sono definiti.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[1]) }}</article>
-      <article class="card" data-card-accent="blue">{{ functionIcon("configuration") }}<span class="card__label">Visuale</span><h3><span class="accent-text">2D, 3D e AR</span> quando utili</h3><p>La rappresentazione viene scelta per far comprendere meglio prodotto, materiali o ingombri.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[2]) }}</article>
-      <article class="card" data-card-accent="green">{{ functionIcon("saves") }}<span class="card__label">Continuità</span><h3><span class="accent-text">Salvataggio</span> e condivisione</h3><p>Configurazioni e riepiloghi possono essere ripresi o condivisi secondo utenti e accessi previsti.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[3]) }}</article>
-      <article class="card" data-card-accent="orange">{{ functionIcon("pricing") }}<span class="card__label">Vendita</span><h3>Carrello e <span class="accent-text">ordine</span></h3><p>La configurazione può trasferire codici, opzioni e dati utili al passaggio commerciale.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[4]) }}</article>
-      <article class="card" data-card-accent="magenta">{{ functionIcon("integrations") }}<span class="card__label">Piattaforma</span><h3><span class="accent-text">E-commerce</span> esistente</h3><p>Architettura, catalogo, checkout e API vengono analizzati prima di definire l’integrazione.</p>{{ cardDetail(cardDetails46.pages[pageKey].features[5]) }}</article>
-    </div>
-  </section>
-
-  <section class="section section--tinted" aria-labelledby="integration-title">
+<section class="sx-wrap sx-direct" id="funzioni"><h2>Dal 3D all’ordine, senza perdere le scelte.</h2><div class="sx-thirds"><article><h3>01. Varianti</h3><p>Il cliente sceglie un modello e trova solo finiture e accessori compatibili.</p></article><article><h3>02. Prezzi</h3><p>Ogni opzione aggiorna il totale. Prima di ordinare si può rivedere la configurazione.</p></article><article><h3>03. Carrello</h3><p>Verifichiamo come trasmettere al tuo negozio codici, quantità, prezzo e riepilogo delle scelte.</p></article></div></section>  <section class="section section--tinted" aria-labelledby="integration-title">
     <div class="container split-panel">
       <div class="split-panel__lead">
         <span class="section-kicker">Integrazioni</span>
-        <h2 id="integration-title"><span class="statement-line">Shopify, WooCommerce,</span> <span class="statement-line">PrestaShop, ecc.</span> <span class="statement-line">Integrazioni su misura.</span></h2>
+        <h2 id="integration-title">Shopify, WooCommerce e PrestaShop.</h2>
       </div>
       <div class="split-panel__body">
-        <p>Non esiste un plugin universale adatto a ogni catalogo. La connessione viene valutata su versione, estensioni, modello dati, checkout, disponibilità delle API e responsabilità dei sistemi coinvolti.</p>
-        <p>Quando l’integrazione diretta non è la strada migliore, si definisce un passaggio alternativo chiaro per configurazione, richiesta o ordine.</p>
+        <p>Partiamo dalla piattaforma che usi. Su un prodotto campione controlliamo le varianti, le estensioni installate e il passaggio al checkout.</p>
+        <p>Per gli articoli che richiedono una verifica tecnica possiamo inviare la configurazione al commerciale prima del pagamento.</p>
       </div>
-    </div>
-  </section>
-
-  <section class="section section--tinted" aria-labelledby="process-title">
-    <div class="container">
-      <div class="section-heading"><span class="section-kicker">Processo</span><h2 id="process-title"><span class="statement-line">Il configuratore nasce dal catalogo.</span> <span class="statement-line">Non da un template.</span></h2><p>Le scelte tecniche seguono regole, dati e passaggi che il negozio deve realmente gestire.</p></div>
-      {{ processSteps(processItems) }}
     </div>
   </section>
 
@@ -182,9 +116,5 @@ twitter:
   </section>
 
   {% endset %}{{ mainBeforeFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}{% include "partials/service-demo-form.njk" %}{% set mainAfterFormWhitespace47 %}
-
-  <section class="section section--compact container">
-    {{ finalCta("Il tuo prodotto richiede una scelta più guidata?", "Condividi catalogo, varianti e piattaforma: il primo passo è capire dove il configuratore può rendere il flusso più chiaro.", "Richiedi un preventivo", false, "/contattaci#contatti") }}
-  </section>
 </main>{% endset %}{{ mainAfterFormWhitespace47 | replace(r/>[ \t\r\n]*\n[ \t\r\n]*</g, '>\n<') | safe }}
 {% endblock %}

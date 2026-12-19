@@ -1,1295 +1,448 @@
-import {initialSelection,assertSelection,priceSelection,createSelectionStore,transitionModel} from './demo-state.mjs';
-(() => {
-  const selectionDemo=createSelectionStore();
-  const $ = (s) => document.querySelector(s);
-  const $$ = (s) => [...document.querySelectorAll(s)];
+import { PRICE_TABLE, looks, zonesFor, initialSelection, withLook, colorsFor, assertSelection, priceSelection, transitionModel, createSelectionStore } from './demo-state.mjs';
 
-  const dom = {
-    heroTitle: $("#heroTitle"),
-    stepperItems: $$(".stepper__item"),
-    stepPanels: $$(".step-panel"),
+// All configuration and the example cart live in the current document only.
+const $ = query => document.querySelector(query);
+const all = query => [...document.querySelectorAll(query)];
+const gate = window.WD48Availability;
+const display = window.WD46Display;
+const engineApi = window.WDScene;
+const canvas = $('#seatCanvas');
+const cart = createSelectionStore();
+const money = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',minimumFractionDigits:0,maximumFractionDigits:2});
+const euros = cents => money.format(cents/100);
+const charge = cents => cents ? '+' + euros(cents) : 'Incluso';
+const stepNames = ['Personalizza', 'Scegli la moto', 'Riepilogo'];
+const state = {
+  catalog:null, compat:null, products:[], selected:initialSelection(),
+  step:1, slot:'seatColor', engine:null, scene:null, camera:null,
+  asset:{rootNodes:[],meshesByName:new Map()}, loadedId:null,
+  importId:0, materialId:0, pending:0, ready:false, spin:false
+};
+const model = (id=state.selected.seatModelId) => state.catalog.models.find(item=>item.id===id);
+const zones = () => zonesFor(state.selected.seatModelId);
+const label = (slot,source=model()) => source.ui.slotLabels[slot];
+const colorName = key => state.catalog.palettes.labels[key];
+const finishName = key => state.catalog.finishCatalog[key].label;
+const productName = (id=state.selected.seatModelId) => state.products.find(p=>p.seatModelId===id).displayName;
+const vehicle = selection => [selection.family,selection.bikeModel,selection.bikeYear].join(' · ');
+const mobile = () => matchMedia('(max-width:680px), (pointer:coarse)').matches;
 
-    quickVehicle: $("#quickVehicle"),
-    quickProduct: $("#quickProduct"),
-    quickTotal: $("#quickTotal"),
-
-    brandOptions: $("#brandOptions"),
-    bikeModelOptions: $("#bikeModelOptions"),
-    bikeYearOptions: $("#bikeYearOptions"),
-    brandCurrent: $("#brandCurrent"),
-    bikeModelCurrent: $("#bikeModelCurrent"),
-    bikeYearCurrent: $("#bikeYearCurrent"),
-
-    modelCards: $("#modelCards"),
-    selectedModelName: $("#selectedModelName"),
-    selectedModelNote: $("#selectedModelNote"),
-
-    customNav: $("#customNav"),
-    customStage: $("#customStage"),
-
-    viewerCanvas: $("#seatCanvas"),
-    viewerNotice: $("#viewerNotice"),
-
-    summaryVehicle: $("#summaryVehicle"),
-    summaryDesign: $("#summaryDesign"),
-    summaryFinish: $("#summaryFinish"),
-    summaryText: $("#summaryText"),
-    summaryBasePrice: $("#summaryBasePrice"),
-    summaryExtras: $("#summaryExtras"),
-    summaryTotal: $("#summaryTotal")
-  };
-
-  const FALLBACK_BRANDS = [
-    "Honda",
-    "Yamaha",
-    "KTM",
-    "Kawasaki",
-    "Suzuki",
-    "TM",
-    "Fantic",
-    "GasGas",
-    "Husqvarna",
-    "Beta",
-    "HM"
-  ];
-
-  const MODEL_IMAGE_MAP = {
-    restyle: "Restyle.png",
-    style: "Style.png",
-    grip: "Grip.png",
-    double: "Double.png",
-    zip: "Zip.png"
-  };
-
-  const state = {
-    catalog: null,
-    compatibility: null,
-    demoProducts: null,
-
-    engine: null,
-    scene: null,
-    camera: null,
-    viewerReady: false,
-    modelReady: false,
-    modelRequest: 0,
-    materialRequest: 0,
-    materialInFlight: 0,
-    loadedModelId: null,
-
-    loaded: {
-      rootNodes: [],
-      meshesByName: new Map()
-    },
-
-    ui: {
-      activeStep: 1,
-      splitGroups: {},
-      activeCustomizationGroupId: null
-    },
-
-    pricing: {
-      basePrice: 0,
-      extras: {
-        brandLogo: 0,
-        individualCustomization: 0
-      },
-      total: 0
-    },
-
-    selected: {
-      brand: "",
-      bikeModel: "",
-      bikeYear: "",
-      seatModelId: "restyle",
-      motoTextColor: "rosso",
-      wdColor: "rosso",
-      slots: {}
-    }
-  };
-
-  function formatCurrency(value) {
-    return new Intl.NumberFormat("it-IT", {
-      style: "currency",
-      currency: "EUR"
-    }).format(Number(value || 0));
+function tag(name,className='',text='') {
+  const node=document.createElement(name);
+  if(className) node.className=className;
+  if(text) node.textContent=text;
+  return node;
+}
+function control(className,value,fn,selected) {
+  const button=tag('button',className,value);
+  button.type='button';
+  if(typeof selected==='boolean') button.setAttribute('aria-pressed',String(selected));
+  button.addEventListener('click',fn);
+  return button;
+}
+function dot(color,className='') {
+  const el=tag('i',className);
+  el.setAttribute('aria-hidden','true');
+  el.style.backgroundColor=state.catalog.palettes.named[color];
+  return el;
+}
+function renderGroup(query,items) {
+  const group=$(query);
+  const old=group.contains(document.activeElement) ? [...group.children].indexOf(document.activeElement) : -1;
+  group.replaceChildren(...items);
+  if(old>=0) group.children[Math.min(old,group.children.length-1)]?.focus({preventScroll:true});
+}
+let noticeTimer;
+function notify(text='',delay=2400) {
+  clearTimeout(noticeTimer);
+  $('#demoStatus').textContent=text;
+  if(text && delay) noticeTimer=setTimeout(()=>{$('#demoStatus').textContent='';},delay);
+}
+function ready(value) {
+  state.ready=value;
+  $('#addToCartBtn').disabled=!value;
+  canvas.dataset.materialsReady=String(value);
+  $('#viewerArea').setAttribute('aria-busy',String(!value));
+}
+function loading(text='') {
+  $('#viewerNotice').textContent=text;
+  $('#viewerNotice').hidden=!text;
+}
+function fail(text) {
+  ready(false);
+  loading();
+  notify(text,0);
+  $('#demoRetry').hidden=false;
+  display?.error();
+}
+function updatePrice(){
+  $('#quickTotal').textContent=euros(priceSelection(state.selected).totalCents);
+  $('#quickProduct').textContent=productName();
+  $('#nextStep').hidden=state.step===4;
+  $('#addToCartBtn').hidden=state.step!==4;
+  $('#nextStep').textContent=stepNames[state.step-1]||'';
+}
+function switchStep(index,focus=true) {
+  state.step=index;
+  for(const section of all('[data-step-panel]')) section.hidden=Number(section.dataset.stepPanel)!==index;
+  for(const item of all('[data-step]')) {
+    if(Number(item.dataset.step)===index) item.setAttribute('aria-current','step');
+    else item.removeAttribute('aria-current');
   }
-
-  function normalizeBrandKey(value) {
-    return String(value || "")
-      .trim()
-      .toLowerCase()
-      .replace(/\s+/g, "")
-      .replace(/-/g, "");
-  }
-
-  async function loadJson(url) {
-    await window.WD48Availability.wait();
-    const res = await fetch(url, { cache: "no-store" });
-    if (!res.ok) throw new Error(`Impossibile caricare ${url}`);
-    return res.json();
-  }
-
-  function showViewerNotice(message) {
-    if (!dom.viewerNotice) return;
-    dom.viewerNotice.hidden = false;
-    dom.viewerNotice.textContent = message;
-  }
-
-  function hideViewerNotice() {
-    if (!dom.viewerNotice) return;
-    dom.viewerNotice.hidden = true;
-    dom.viewerNotice.textContent = "";
-  }
-
-  function getActiveModel() {
-    return state.catalog?.models?.find((m) => m.id === state.selected.seatModelId) || null;
-  }
-
-  function getDemoProducts() {
-    return state.demoProducts?.products || [];
-  }
-
-  function getDemoProductBySeatModel(seatModelId) {
-    return getDemoProducts().find((item) => item.seatModelId === seatModelId) || null;
-  }
-
-  function getProductBasePrice() {
-    return priceSelection(state.selected).baseCents / 100;
-  }
-
-  function getPaletteLabel(colorKey) {
-    return state.catalog?.palettes?.labels?.[colorKey] || colorKey;
-  }
-
-  function getPaletteHex(colorKey) {
-    return state.catalog?.palettes?.named?.[colorKey] || "#ffffff";
-  }
-
-  function getAllowedBrandPalette() {
-    const rules = state.catalog?.motoTextRules || {};
-    const allowed = new Set(rules.alwaysAllowed || []);
-    const selectedBrandNorm = normalizeBrandKey(state.selected.brand);
-
-    Object.entries(rules.byBrandAllowed || {}).forEach(([brand, colors]) => {
-      if (normalizeBrandKey(brand) === selectedBrandNorm) {
-        (colors || []).forEach((c) => allowed.add(c));
-      }
-    });
-
-    return [...allowed];
-  }
-
-  function syncWdColorToMoto() {
-    state.selected.wdColor = state.selected.motoTextColor;
-  }
-
-  function getSlotPaletteKey(slotKey) {
-    const base = String(slotKey || "").replace(/Color$/, "");
-    if (base === "seat") return "seatAllowed";
-    if (base === "border") return "borderAllowed";
-    if (base === "ribs" || base === "ribsMini") return "ribsAllowed";
-    if (/^stripe\d+$/i.test(base) || /^bump\d+$/i.test(base) || base === "stripes") return "ribsAllowed";
-    return "seatAllowed";
-  }
-
-  function getAllowedColorsForSlot(slotKey) {
-    const paletteKey = getSlotPaletteKey(slotKey);
-    return state.catalog?.palettes?.[paletteKey] || [];
-  }
-
-  function getSlotSelection(slotKey) {
-    return state.selected.slots[slotKey] || { color: null, finish: null };
-  }
-
-  function setSlotSelection(slotKey, patch) {
-    state.selected.slots[slotKey] = {
-      ...getSlotSelection(slotKey),
-      ...patch
-    };
-  }
-
-  function getSlotLabel(slotKey) {
-    const model = getActiveModel();
-    return model?.ui?.slotLabels?.[slotKey] || slotKey;
-  }
-
-  function getCompatibleFinishesForSlot(slotKey, colorKey) {
-    const model = getActiveModel();
-    const allowedFinishes = model?.finishSlots?.[slotKey]?.allowedFinishes || [];
-
-    return allowedFinishes.filter((finishKey) => {
-      const finish = state.catalog?.finishCatalog?.[finishKey];
-      const allowedColors = finish?.allowedColors || [];
-      return allowedColors.includes(colorKey);
-    });
-  }
-
-  function getFirstCompatibleFinish(slotKey, colorKey) {
-    return getCompatibleFinishesForSlot(slotKey, colorKey)[0] || null;
-  }
-
-  function getFinishLabel(finishKey) {
-    return state.catalog?.finishCatalog?.[finishKey]?.label || finishKey;
-  }
-
-  function ensureSlotDefaultsForModel(model) {
-    if (!model) return;
-
-    const slotKeys = Object.keys(model.meshSlots || {}).filter(
-      (slotKey) => slotKey.endsWith("Color") && slotKey !== "wdColor"
-    );
-
-    slotKeys.forEach((slotKey) => {
-      const current = getSlotSelection(slotKey);
-      const allowedColors = getAllowedColorsForSlot(slotKey);
-      const nextColor = allowedColors.includes(current.color)
-        ? current.color
-        : (allowedColors[0] || "nero");
-
-      const compatibleFinishes = getCompatibleFinishesForSlot(slotKey, nextColor);
-      const nextFinish = compatibleFinishes.includes(current.finish)
-        ? current.finish
-        : (compatibleFinishes[0] || model.finishSlots?.[slotKey]?.default || null);
-
-      setSlotSelection(slotKey, { color: nextColor, finish: nextFinish });
-    });
-
-    const allowedMoto = getAllowedBrandPalette();
-    if (!allowedMoto.includes(state.selected.motoTextColor)) {
-      state.selected.motoTextColor = allowedMoto[0] || "rosso";
-    }
-
-    syncWdColorToMoto();
-  }
-
-  function applyRequestedInitialPreset() {
-  const model = getActiveModel();
-  if (!model) return;
-
-  const slotKeys = Object.keys(model.meshSlots || {}).filter(
-    (slotKey) => slotKey.endsWith("Color") && slotKey !== "wdColor"
-  );
-
-  const setIfPossible = (slotKey, wantedColor, wantedFinish) => {
-    const allowedColors = getAllowedColorsForSlot(slotKey);
-    const finalColor = allowedColors.includes(wantedColor)
-      ? wantedColor
-      : (allowedColors[0] || wantedColor);
-
-    const compatibleFinishes = getCompatibleFinishesForSlot(slotKey, finalColor);
-    const finalFinish = compatibleFinishes.includes(wantedFinish)
-      ? wantedFinish
-      : (compatibleFinishes[0] || null);
-
-    setSlotSelection(slotKey, {
-      color: finalColor,
-      finish: finalFinish
-    });
-  };
-
-  slotKeys.forEach((slotKey) => {
-    const label = `${slotKey} ${getSlotLabel(slotKey)}`.toLowerCase();
-
-    // 🎯 CENTRALE
-    if (
-      label.includes("centrale") ||
-      label.includes("center") ||
-      label.includes("seat")
-    ) {
-      setIfPossible(slotKey, "rosso", "similpelle");
-      return;
-    }
-
-    // 🎯 LATERALE / BORDO
-    if (
-      label.includes("laterale") ||
-      label.includes("side") ||
-      label.includes("bordo") ||
-      label.includes("border")
-    ) {
-      setIfPossible(slotKey, "nero", "grip");
-      return;
-    }
-
-    // 🎯 RIGHE PICCOLE
-    if (
-      label.includes("piccole") ||
-      label.includes("mini") ||
-      label.includes("small")
-    ) {
-      setIfPossible(slotKey, "bianco", "similpelle");
-      return;
-    }
-
-    // 🎯 RIGHE GRANDI / GENERICHE
-    if (
-      label.includes("righe") ||
-      label.includes("ribs") ||
-      label.includes("stripe") ||
-      label.includes("strisce") ||
-      label.includes("bump")
-    ) {
-      setIfPossible(slotKey, "nero", "similpelle");
-      return;
-    }
-
-    // fallback sicurezza
-    setIfPossible(slotKey, "rosso", "similpelle");
-  });
-
-  // 🎯 LOGHI SEMPRE BIANCHI
-  state.selected.motoTextColor = "bianco";
-  syncWdColorToMoto();
+  if(index===1) drawModels();
+  if(index===2) drawMaterials();
+  if(index===3) drawBikes();
+  if(index===4) drawSummary();
+  updatePrice();
+  $('#panelBody').scrollTop=0;
+  if(focus) $('#step'+index+' h2').focus({preventScroll:true});
 }
 
-  function getBrandLogoMeshNames(model) {
-    const selectedBrandNorm = normalizeBrandKey(state.selected.brand);
-    const entries = Object.entries(model?.brandLogo?.byBrand || {});
-
-    for (const [brandKey, meshes] of entries) {
-      if (normalizeBrandKey(brandKey) === selectedBrandNorm) {
-        return Array.isArray(meshes) ? meshes : [];
-      }
+function drawModels() {
+  renderGroup('#modelCards',state.products.map((item,i)=>{
+    const selected=item.seatModelId===state.selected.seatModelId;
+    const card=control('model','',()=>{
+      if(selected) return;
+      const previous=state.selected;
+      const next=model(item.seatModelId);
+      const changed=transitionModel(previous,next,state.catalog);
+      // A coordinated style survives a model change, including the new stripes.
+      const current=looks.find(look=>matchesLook(previous,look));
+      state.selected=current ? withLook(changed.selected,current) : changed.selected;
+      state.slot='seatColor';
+      $('#modelChangeStatus').textContent=current ? 'Combinazione '+current.name+' applicata al nuovo modello.' : 'Seduta e fianchi mantenuti. Le nuove zone partono dalla finitura di serie.';
+      drawModels();
+      updatePrice();
+      loadSeat();
+    },selected);
+    const img=tag('img');
+    img.src='./assets/img-prodotto/modello-0'+(i+1)+'.webp';
+    img.alt='';img.width=304;img.height=200;
+    card.append(img,tag('strong','',item.displayName),tag('span','',item.shortDescription),tag('b','','Da '+euros(PRICE_TABLE.models[item.seatModelId])));
+    return card;
+  }));
+  renderGroup('#looks',looks.map(look=>{
+    const button=control('look','',()=>{
+      state.selected=withLook(state.selected,look);
+      $('#modelChangeStatus').textContent='';
+      drawModels();
+      updatePrice();
+      applyMaterials();
+    },matchesLook(state.selected,look));
+    const swatch=tag('span','sample');
+    const samples=[...new Set(look.colors.slice(0,zones().length))];
+    for(const c of samples) swatch.append(dot(c));
+    button.append(swatch,tag('span','',look.name));
+    return button;
+  }));
+}
+function matchesLook(selection,look) {
+  return zonesFor(selection.seatModelId).every((key,i)=>selection.slots[key].color===look.colors[i] && selection.slots[key].finish===look.finishes[i]);
+}
+function chooseMaterial(finish,color) {
+  const slot=state.selected.slots[state.slot];
+  if(slot.finish===finish && slot.color===color) return;
+  slot.finish=finish;slot.color=color;
+  $('#modelChangeStatus').textContent='';
+  drawMaterials();
+  updatePrice();
+  applyMaterials();
+}
+function drawMaterials(){
+  const target=model();
+  const choice=state.selected.slots[state.slot];
+  renderGroup('#customNav',zones().map(key=>{
+    const node=control('zone','',()=>{
+      state.slot=key;
+      drawMaterials();
+      if(state.ready) focusZone(key);
+    },state.slot===key);
+    node.append(dot(state.selected.slots[key].color),tag('span','',label(key)));
+    return node;
+  }));
+  renderGroup('#finishes',target.finishSlots[state.slot].allowedFinishes.map(key=>{
+    const finish=finishName(key),cost=charge(PRICE_TABLE.finishes[key]);
+    const button=control('finish','',()=>{
+      const colors=colorsFor(state.slot,key,state.catalog);
+      const selected=colors.includes(choice.color)?choice.color:colors[0];
+      const changed=choice.color!==selected;
+      chooseMaterial(key,selected);
+      if(changed) notify('Per '+finish+' il colore passa a '+colorName(selected).toLowerCase()+'.',3000);
+    },key===choice.finish);
+    button.append(tag('span','',finish),tag('small','',cost));
+    return button;
+  }));
+  const colors=colorsFor(state.slot,choice.finish,state.catalog);
+  renderGroup('#swatches',colors.map(key=>{
+    const swatch=control('swatch','',()=>chooseMaterial(choice.finish,key),key===choice.color);
+    swatch.title=colorName(key);
+    swatch.setAttribute('aria-label',colorName(key));
+    swatch.append(dot(key));
+    return swatch;
+  }));
+  $('#finishPrice').textContent=charge(PRICE_TABLE.finishes[choice.finish]);
+  $('#colorName').textContent=colorName(choice.color);
+  $('#colorNote').textContent=colors.length===1 ? 'Questa finitura è disponibile in un solo colore.' : 'I colori disponibili dipendono dal materiale. Gli extra si applicano alla singola zona.';
+}
+function drawBikes(){
+  const s=state.selected, index=state.compat.index;
+  const list=(selector,values,key,update)=>renderGroup(selector,values.map(value=>control('chip',value,()=>{
+    if(s[key]===value) return;
+    s[key]=value;update();drawBikes();
+  },s[key]===value)));
+  function year(){s.bikeYear=index[s.family][s.bikeModel][0];}
+  list('#brandOptions',Object.keys(index),'family',()=>{s.bikeModel=Object.keys(index[s.family])[0];year();});
+  list('#bikeModelOptions',Object.keys(index[s.family]),'bikeModel',year);
+  list('#bikeYearOptions',index[s.family][s.bikeModel],'bikeYear',()=>{});
+}
+function drawSummary() {
+  const s=state.selected,price=priceSelection(s),area=$('#summary');
+  const editModel=control('line','',()=>switchStep(1));
+  editModel.setAttribute('aria-label',productName()+', '+euros(price.baseCents)+'. Modifica il modello');
+  editModel.append(tag('span','grow',productName()),tag('strong','',euros(price.baseCents)));
+  area.replaceChildren(editModel);
+  for(const item of price.materials) {
+    const row=control('line','',()=>{state.slot=item.key;switchStep(2);focusZone(item.key);});
+    const name=tag('span','grow',label(item.key));
+    const detail=finishName(item.finish)+' · '+colorName(s.slots[item.key].color);
+    name.append(tag('small','',detail));
+    row.setAttribute('aria-label',label(item.key)+', '+detail+', '+charge(item.cents)+'. Modifica');
+    row.append(dot(s.slots[item.key].color,'dot'),name,tag('strong','',charge(item.cents)));
+    area.append(row);
+  }
+  const bike=control('line','',()=>switchStep(3));
+  bike.append(tag('span','grow',vehicle(s)));
+  bike.setAttribute('aria-label',vehicle(s)+'. Modifica moto');
+  area.append(bike);
+  drawCart();
+}
+function drawCart() {
+  const list=$('#demoSelection'),items=cart.list();
+  list.replaceChildren();
+  $('#cartTotal').textContent=items.length?euros(items.reduce((sum,item)=>sum+item.price.totalCents,0)):'';
+  if(!items.length) list.append(tag('li','note','Il carrello è vuoto.'));
+  for(const {id,selected,price} of items) {
+    const row=tag('li','cart-item'),title=tag('div');
+    title.append(tag('strong','',productName(selected.seatModelId)+' · '+euros(price.totalCents)),tag('small','',vehicle(selected)));
+    const details=tag('details');
+    details.append(tag('summary','','Vedi dettagli'));
+    for(const key of zonesFor(selected.seatModelId)) {
+      const area=selected.slots[key];
+      details.append(tag('small','',label(key,model(selected.seatModelId))+' · '+finishName(area.finish)+' · '+colorName(area.color)));
     }
-
-    return [];
-  }
-
-  function selectedBrandHas3DLogo(model) {
-    if (!state.selected.brandLogoEnabled) return false;
-    const meshNames = getBrandLogoMeshNames(model);
-    if (!meshNames.length) return false;
-    return meshNames.some((meshName) => state.loaded.meshesByName.has(meshName));
-  }
-
-  function resolveNormalMapDef(model, slotKey) {
-    const selection = getSlotSelection(slotKey);
-
-    const mapId = window.WDMaterialResolver.resolveNormalMapId({
-      modelDef: model,
-      modelsJson: state.catalog,
-      slotKey,
-      finishKey: selection.finish,
-      colorKey: selection.color,
-      hasBrandLogoPatch: selectedBrandHas3DLogo(model)
+    title.append(details);
+    const remove=control('plain','Rimuovi',()=>{
+      cart.remove(id);drawCart();$('#addToCartBtn').focus({preventScroll:true});notify('Sella rimossa.');
     });
-
-    return mapId ? state.catalog?.normalMapLibrary?.[mapId] || null : null;
-  }
-
-  function resolveRoughnessMapDef(model, slotKey) {
-    const selection = getSlotSelection(slotKey);
-
-    const mapId = window.WDMaterialResolver.resolveRoughnessMapId({
-      modelDef: model,
-      modelsJson: state.catalog,
-      slotKey,
-      finishKey: selection.finish,
-      colorKey: selection.color,
-      hasBrandLogoPatch: selectedBrandHas3DLogo(model)
-    });
-
-    return mapId ? state.catalog?.roughnessMapLibrary?.[mapId] || null : null;
-  }
-
-  function applyBrandLogoVisibility(model) {
-    const wanted = new Set(state.selected.brandLogoEnabled ? getBrandLogoMeshNames(model) : []);
-    const textColorHex = getPaletteHex(state.selected.motoTextColor);
-
-    for (const [meshName, mesh] of state.loaded.meshesByName.entries()) {
-      if (!meshName.startsWith("logo_")) continue;
-      if (meshName === "wd_logo") continue;
-
-      const enabled = wanted.has(meshName);
-      try { mesh.setEnabled(enabled); } catch {}
-
-      if (enabled) {
-        window.WDScene.applyColorToMeshes(state.loaded.meshesByName, [meshName], textColorHex);
-      }
-    }
-
-    if (state.loaded.meshesByName.has("wd_logo")) {
-      window.WDScene.applyColorToMeshes(
-        state.loaded.meshesByName,
-        ["wd_logo"],
-        getPaletteHex(state.selected.wdColor)
-      );
-    }
-  }
-
-  function applySelectionToViewer() {
-    if (!state.viewerReady || !state.scene) return;
-
-    const model = getActiveModel();
-    if (!model) return;
-
-    Object.entries(model.meshSlots || {}).forEach(([slotKey, meshNames]) => {
-      if (!Array.isArray(meshNames) || !meshNames.length) return;
-
-      if (slotKey === "wdColor") {
-        window.WDScene.applyColorToMeshes(
-          state.loaded.meshesByName,
-          meshNames,
-          getPaletteHex(state.selected.wdColor)
-        );
-        return;
-      }
-
-      const selection = getSlotSelection(slotKey);
-
-      window.WDScene.applyColorToMeshes(
-        state.loaded.meshesByName,
-        meshNames,
-        getPaletteHex(selection.color)
-      );
-
-      window.WDScene.applyNormalMapToMeshes(
-        state.scene,
-        state.loaded.meshesByName,
-        meshNames,
-        resolveNormalMapDef(model, slotKey)
-      );
-
-      window.WDScene.applyRoughnessMapToMeshes(
-        state.scene,
-        state.loaded.meshesByName,
-        meshNames,
-        resolveRoughnessMapDef(model, slotKey)
-      );
-    });
-
-    applyBrandLogoVisibility(model);
-  }
-
-  async function preloadMapsForActiveModel(model = getActiveModel(), selectionSnapshot = state.selected) {
-    if (!model || !state.scene) return;
-
-    const selected = {
-      motoTextColor: selectionSnapshot.motoTextColor,
-      wdColor: selectionSnapshot.wdColor
-    };
-
-    Object.keys(model.meshSlots || {}).forEach((slotKey) => {
-      if (!slotKey.endsWith("Color") || slotKey === "wdColor") return;
-      const selection = selectionSnapshot.slots[slotKey];
-      const baseKey = slotKey.replace(/Color$/, "");
-      selected[slotKey] = selection.color;
-      selected[`${baseKey}Finish`] = selection.finish;
-    });
-
-    await window.WDStartupPreloader.preloadSelectionMaps(
-      state.scene,
-      state.catalog,
-      model,
-      selected,
-      {
-        includeNoPatchVariant: true,
-        noBrandLogoPatch: !selectionSnapshot.brandLogoEnabled
-      }
-    );
-  }
-
-  function getInitialProductContext() {
-    return getDemoProducts()[0] || null;
-  }
-
-  function getModelPreviewImage(seatModelId) {
-    return `./assets/img-prodotto/${MODEL_IMAGE_MAP[seatModelId] || "Restyle.png"}`;
-  }
-
-  function buildSlotGroups(model) {
-    const configured = Array.isArray(model?.ui?.controlGroups) ? model.ui.controlGroups : [];
-    if (configured.length) return configured;
-
-    const ordered = Array.isArray(model?.ui?.slotOrder)
-      ? model.ui.slotOrder
-      : Object.keys(model?.meshSlots || {});
-
-    return ordered
-      .filter((slotKey) => slotKey.endsWith("Color") && slotKey !== "wdColor")
-      .map((slotKey) => ({
-        id: slotKey,
-        label: getSlotLabel(slotKey),
-        slots: [slotKey],
-        mode: "single"
-      }));
-  }
-
-  function getCustomizationMenuGroups() {
-    const model = getActiveModel();
-    return [
-      ...buildSlotGroups(model),
-      {
-        id: "__logos__",
-        label: "Loghi",
-        slots: [],
-        mode: "logos"
-      }
-    ];
-  }
-
-  function getGroupRepresentativeSlot(group) {
-    return Array.isArray(group?.slots) ? group.slots[0] : null;
-  }
-
-  function getGroupMode(group) {
-    if (group.mode === "logos") return "logos";
-    if (group.mode !== "individualizable") return group.mode || "single";
-
-    const key = group.individualizationKey || group.id;
-    return state.ui.splitGroups[key] ? "split" : "aggregate";
-  }
-
-  function setGroupSplitMode(group, enabled) {
-    const key = group.individualizationKey || group.id;
-    state.ui.splitGroups[key] = !!enabled;
-  }
-
-  function getCurrentCustomizationGroup() {
-    const groups = getCustomizationMenuGroups();
-    return groups.find((group) => group.id === state.ui.activeCustomizationGroupId) || groups[0] || null;
-  }
-
-  function resetCameraMotion(camera) {
-  if (!camera) return;
-
-  camera.inertialAlphaOffset = 0;
-  camera.inertialBetaOffset = 0;
-  camera.inertialRadiusOffset = 0;
-
-  if ("inertialPanningX" in camera) camera.inertialPanningX = 0;
-  if ("inertialPanningY" in camera) camera.inertialPanningY = 0;
-
-  if ("angularSensibilityX" in camera && !isFinite(camera.angularSensibilityX)) {
-    camera.angularSensibilityX = 4000;
-  }
-  if ("angularSensibilityY" in camera && !isFinite(camera.angularSensibilityY)) {
-    camera.angularSensibilityY = 4000;
+    remove.setAttribute('aria-label','Rimuovi sella '+id);
+    row.append(title,remove);list.append(row);
   }
 }
 
- function syncViewerModeByStep(forceRefocus = false) {
-  if (!state.viewerReady || !state.scene || !state.camera) return;
-  const area = ['model', 'brand', 'materials', 'summary'][state.ui.activeStep - 1];
-  window.WDScene.setAutoRotateEnabled(state.scene, false);
-  window.WDScene.setUserInteractionEnabled(state.camera, dom.viewerCanvas, true);
-  if (forceRefocus) window.WDScene.focusCameraToArea(state.scene, state.camera, area, {durationFrames: 26, fps: 60});
+// Preserve gesture control at all times. A tap selects just the visible surface.
+function setRotation(value) {
+  state.spin=value;
+  $('#viewerArea [data-view="auto"]').setAttribute('aria-pressed',String(value));
+  if(!state.scene) return;
+  if(value) state.scene.__wdCamera47.stop('orbit');
+  engineApi.setAutoRotateEnabled(state.scene,value,0.005);
+  if(value) state.scene.__wdAutoRotate.resumeAt=Date.now();
 }
-
-  function focusCustomizationGroup(group) {
-    if (!state.viewerReady || !state.modelReady || state.ui.activeStep !== 3) return;
-    const model = getActiveModel();
-    const slot = getGroupRepresentativeSlot(group);
-    const names = group.id === '__logos__' ? getBrandLogoMeshNames(model) : (group.slots || []).flatMap(key => model.meshSlots[key] || []);
-    window.WDScene.focusCameraToMeshes(state.scene, state.camera, state.loaded.meshesByName, names, group.id === '__logos__' || slot === 'borderColor' ? 'brand' : 'materials');
-  }
-
-  function renderSwatches(container, colors, selectedColor, onPick) {
-    container.innerHTML = "";
-
-    colors.forEach((colorKey) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `swatch${colorKey === selectedColor ? " is-active" : ""}`;
-      btn.style.setProperty("--swatch-color", getPaletteHex(colorKey));
-      btn.title = getPaletteLabel(colorKey);
-      btn.setAttribute("aria-label", getPaletteLabel(colorKey));
-      btn.addEventListener("click", () => onPick(colorKey));
-      container.appendChild(btn);
-    });
-  }
-
-  function renderFinishPills(container, finishKeys, selectedFinish, onPick) {
-    container.innerHTML = "";
-
-    Object.keys(state.catalog.finishCatalog).forEach((finishKey) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `finish-pill${finishKey === selectedFinish ? " is-active" : ""}`;
-      btn.textContent = getFinishLabel(finishKey);
-      btn.disabled = !finishKeys.includes(finishKey);
-      btn.title = btn.disabled ? 'Non disponibile con il colore selezionato' : getFinishLabel(finishKey);
-      btn.setAttribute('aria-pressed', String(finishKey === selectedFinish));
-      btn.addEventListener("click", () => onPick(finishKey));
-      container.appendChild(btn);
-    });
-    const explanation=document.createElement('p');
-    explanation.className='demo-rule';
-    explanation.textContent='Le finiture disattivate non sono compatibili con questo colore. Cambiando colore viene selezionata la prima finitura compatibile: controlla la scelta evidenziata.';
-    container.appendChild(explanation);
-  }
-
-  function createControlCard(label, helperText = "") {
-    const card = document.createElement("article");
-    card.className = "control-card";
-
-    const title = document.createElement("h4");
-    title.textContent = label;
-
-    const helper = document.createElement("p");
-    helper.textContent = helperText;
-
-    const palette = document.createElement("div");
-    palette.className = "swatch-row";
-
-    const finishes = document.createElement("div");
-    finishes.className = "finish-row";
-
-    card.append(title, helper, palette, finishes);
-    return { card, palette, finishes };
-  }
-
-  function renderCustomizationNav() {
-    const groups = getCustomizationMenuGroups();
-
-    if (!groups.length) {
-      dom.customNav.innerHTML = "";
-      return;
-    }
-
-    if (!groups.find((g) => g.id === state.ui.activeCustomizationGroupId)) {
-      state.ui.activeCustomizationGroupId = groups[0].id;
-    }
-
-    dom.customNav.innerHTML = "";
-
-    groups.forEach((group) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = `custom-nav__item${group.id === state.ui.activeCustomizationGroupId ? " is-active" : ""}`;
-      btn.textContent = group.label || "Elemento";
-
-      btn.addEventListener("click", () => {
-  state.ui.activeCustomizationGroupId = group.id;
-  renderCustomizationNav();
-  renderCustomizationStage();
-  focusCustomizationGroup(group);
-});
-
-      dom.customNav.appendChild(btn);
-    });
-  }
-
-  async function onCustomizationChanged() {
-  await refreshViewerSafe();
-  renderCustomizationNav();
-  renderCustomizationStage();
-  renderSummary();
+function view(action) {
+  if(!state.ready) return;
+  if(action==='auto') {setRotation(!state.spin);return;}
+  setRotation(false);
+  if(action==='in'||action==='out') return engineApi.moveCamera(state.scene,state.camera,action);
+  const bounds=state.scene.__wdCurrentBounds;
+  if(!bounds) return;
+  const target=bounds.center;
+  const alpha=bounds.size.z>bounds.size.x?Math.PI:Math.PI/2;
+  const portrait=canvas.clientWidth<canvas.clientHeight;
+  const config=action==='reset'
+    ? {target,alpha:portrait?2.12:2.35,beta:portrait?0.86:1.04}
+    : {target,alpha,beta:action==='side'?1.38:0.26};
+  const aspect=state.engine.getRenderWidth()/Math.max(1,state.engine.getRenderHeight());
+  config.radius=window.WDCamera47.fitRadius({...config,bounds,fov:state.camera.fov,aspect,inset:mobile()?0.78:0.85});
+  state.scene.__wdCamera47.focus(config);
 }
-
-  function renderCustomizationStage() {
-    const model = getActiveModel();
-    const group = getCurrentCustomizationGroup();
-
-    dom.customStage.innerHTML = "";
-    if (!model || !group) return;
-
-    const shell = document.createElement("section");
-    shell.className = "config-focus";
-
-    const head = document.createElement("div");
-    head.className = "config-focus__head";
-
-    const left = document.createElement("div");
-    const title = document.createElement("h3");
-    title.textContent = group.label || "Elemento";
-    const caption = document.createElement("p");
-
-    caption.textContent =
-      group.id === "__logos__"
-        ? "Scegli il colore dei loghi."
-        : group.mode === "individualizable"
-          ? "Puoi usare una finitura coordinata o personalizzare ogni singolo elemento."
-          : "Scegli colore e finitura della zona selezionata.";
-
-    left.append(title, caption);
-    head.appendChild(left);
-
-    if (group.mode === "individualizable") {
-      const toggle = document.createElement("label");
-      toggle.className = "inline-toggle";
-
-      const input = document.createElement("input");
-      input.type = "checkbox";
-      input.checked = getGroupMode(group) === "split";
-
-      const text = document.createElement("span");
-      text.textContent = "Personalizza singolarmente";
-
-      input.addEventListener("change", () => {
-  setGroupSplitMode(group, input.checked);
-  renderCustomizationNav();
-  renderCustomizationStage();
-  renderSummary();
-});
-
-      toggle.append(input, text);
-      head.appendChild(toggle);
-    }
-
-    shell.appendChild(head);
-
-    if (group.id === "__logos__") {
-      const toggle=document.createElement('label');toggle.className='inline-toggle';
-      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=state.selected.brandLogoEnabled;
-      checkbox.addEventListener('change',async()=>{state.selected.brandLogoEnabled=checkbox.checked;await onCustomizationChanged();});
-      toggle.append(checkbox,document.createTextNode('Mostra logo moto (+12 € demo)'));shell.appendChild(toggle);
-      const block = createControlCard(
-        "Loghi e brand",
-        "Il colore scelto viene applicato a logo moto e marchio WD."
-      );
-
-      renderSwatches(
-        block.palette,
-        getAllowedBrandPalette(),
-        state.selected.motoTextColor,
-        async (colorKey) => {
-          state.selected.motoTextColor = colorKey;
-          syncWdColorToMoto();
-          await onCustomizationChanged();
-        }
-      );
-
-      block.finishes.remove();
-      shell.appendChild(block.card);
-      dom.customStage.appendChild(shell);
-      return;
-    }
-
-    const mode = getGroupMode(group);
-
-    if (mode === "single" || mode === "aggregate") {
-      const repSlot = getGroupRepresentativeSlot(group);
-      const selection = getSlotSelection(repSlot);
-
-      const block = createControlCard(
-        group.label,
-        "Prima il colore, poi la texture/finitura compatibile."
-      );
-
-      renderSwatches(
-        block.palette,
-        getAllowedColorsForSlot(repSlot),
-        selection.color,
-        async (colorKey) => {
-          group.slots.forEach((slotKey) => {
-            setSlotSelection(slotKey, {
-              color: colorKey,
-              finish: getFirstCompatibleFinish(slotKey, colorKey)
-            });
-          });
-
-          await onCustomizationChanged();
-        }
-      );
-
-      renderFinishPills(
-        block.finishes,
-        getCompatibleFinishesForSlot(repSlot, selection.color),
-        selection.finish,
-        async (finishKey) => {
-          group.slots.forEach((slotKey) => setSlotSelection(slotKey, { finish: finishKey }));
-          await onCustomizationChanged();
-        }
-      );
-
-      shell.appendChild(block.card);
-    } else {
-      group.slots.forEach((slotKey) => {
-        const selection = getSlotSelection(slotKey);
-        const block = createControlCard(
-          getSlotLabel(slotKey),
-          "Configurazione dedicata del singolo elemento."
-        );
-
-        renderSwatches(
-          block.palette,
-          getAllowedColorsForSlot(slotKey),
-          selection.color,
-          async (colorKey) => {
-            setSlotSelection(slotKey, {
-              color: colorKey,
-              finish: getFirstCompatibleFinish(slotKey, colorKey)
-            });
-            await onCustomizationChanged();
-          }
-        );
-
-        renderFinishPills(
-          block.finishes,
-          getCompatibleFinishesForSlot(slotKey, selection.color),
-          selection.finish,
-          async (finishKey) => {
-            setSlotSelection(slotKey, { finish: finishKey });
-            await onCustomizationChanged();
-          }
-        );
-
-        shell.appendChild(block.card);
-      });
-    }
-
-    dom.customStage.appendChild(shell);
-  }
-
-  function renderCustomization() {
-    renderCustomizationNav();
-    renderCustomizationStage();
-  }
-
-  function createChoiceChip(label, isActive, onClick) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = `choice-chip${isActive ? " is-active" : ""}`;
-    btn.textContent = label;
-    btn.addEventListener("click", onClick);
-    return btn;
-  }
-
-  function renderChoiceGrid(container, options, currentValue, onPick) {
-    container.innerHTML = "";
-
-    options.forEach((optionValue) => {
-      const btn = createChoiceChip(
-        optionValue,
-        optionValue === currentValue,
-        () => onPick(optionValue)
-      );
-      container.appendChild(btn);
-    });
-  }
-
-  function renderVehicleSelectors() {
-    const brands = Object.keys(state.compatibility?.index || {}).sort((a, b) => a.localeCompare(b));
-    const brandList = brands.length ? brands : FALLBACK_BRANDS;
-
-    if (!brandList.includes(state.selected.brand)) {
-      state.selected.brand = brandList[0] || "";
-    }
-
-    dom.brandCurrent.textContent = state.selected.brand || "—";
-
-    renderChoiceGrid(dom.brandOptions, brandList, state.selected.brand, async (brand) => {
-      if (brand === state.selected.brand) return;
-
-      state.selected.brand = brand;
-
-      const models = Object.keys(state.compatibility?.index?.[brand] || {});
-      state.selected.bikeModel = models[0] || "";
-      state.selected.bikeYear =
-        (state.compatibility?.index?.[brand]?.[state.selected.bikeModel] || [])[0] || "";
-
-      const allowedMoto = getAllowedBrandPalette();
-      if (!allowedMoto.includes(state.selected.motoTextColor)) {
-        state.selected.motoTextColor = allowedMoto[0] || "rosso";
-        syncWdColorToMoto();
-      }
-
-      renderVehicleSelectors();
-      await refreshViewerSafe();
-      renderSummary();
-    });
-
-    const models = Object.keys(state.compatibility?.index?.[state.selected.brand] || {}).sort((a, b) => a.localeCompare(b));
-    if (!models.includes(state.selected.bikeModel)) {
-      state.selected.bikeModel = models[0] || "";
-    }
-
-    dom.bikeModelCurrent.textContent = state.selected.bikeModel || "—";
-
-    renderChoiceGrid(dom.bikeModelOptions, models, state.selected.bikeModel, (modelName) => {
-      state.selected.bikeModel = modelName;
-      const years = state.compatibility?.index?.[state.selected.brand]?.[modelName] || [];
-      state.selected.bikeYear = years[0] || "";
-      renderVehicleSelectors();
-      renderSummary();
-    });
-
-    const years = state.compatibility?.index?.[state.selected.brand]?.[state.selected.bikeModel] || [];
-    if (!years.includes(state.selected.bikeYear)) {
-      state.selected.bikeYear = years[0] || "";
-    }
-
-    dom.bikeYearCurrent.textContent = state.selected.bikeYear || "—";
-
-    renderChoiceGrid(dom.bikeYearOptions, years, state.selected.bikeYear, (year) => {
-      state.selected.bikeYear = year;
-      renderVehicleSelectors();
-      renderSummary();
-    });
-  }
-
-  function renderModelCards() {
-    const models = state.catalog?.models || [];
-    dom.modelCards.innerHTML = "";
-
-    models
-      .filter((model) => ["restyle", "style", "grip", "double", "zip"].includes(model.id))
-      .forEach((model) => {
-        const product = getDemoProductBySeatModel(model.id);
-        // The only demo base price comes from the synthetic pricing contract.
-        const activePrice = priceSelection(initialSelection(model.id)).baseCents / 100;
-        const areaCount = Object.keys(model.meshSlots || {}).filter((key) => key !== "wdColor").length;
-
-        const card = document.createElement("button");
-        card.type = "button";
-        card.className = `model-card${model.id === state.selected.seatModelId ? " is-active" : ""}`;
-
-        card.innerHTML = `
-          <div class="model-card__visual">
-            <img src="${getModelPreviewImage(model.id)}" alt="${product?.displayName || model.name}">
-          </div>
-          <div class="model-card__body">
-            <small>${product?.badge || "Model"}</small>
-            <h3>${product?.displayName || model.name}</h3>
-            <p>${product?.shortDescription || "Configurazione visuale premium."}</p>
-            <div class="model-card__foot">
-              <span>Base ${formatCurrency(activePrice)}</span>
-              <span>${areaCount} aree</span>
-            </div>
-          </div>
-        `;
-
-        card.addEventListener("click", async () => {
-          if (state.selected.seatModelId === model.id) return;
-
-          const transition=transitionModel(state.selected,model,state.catalog);
-          state.selected = transition.selected;
-          state.ui.splitGroups = {};
-          document.querySelector('#modelChangeStatus').textContent='Passaggio a '+model.name+': scelte compatibili mantenute; '+(transition.reset.length?'nuove zone inizializzate ('+transition.reset.map(key=>model.ui.slotLabels?.[key]||key).join(', ')+')':'nessuna nuova zona')+'. Le zone non previste sono escluse dal prezzo.';
-          state.ui.activeCustomizationGroupId = getCustomizationMenuGroups()[0]?.id || null;
-
-          renderModelCards();
-          renderSelectedModelHeadline();
-          renderCustomization();
-          renderSummary();
-
-          await loadActiveModelIntoViewer();
-          syncViewerModeByStep();
-        });
-
-        dom.modelCards.appendChild(card);
-      });
-  }
-
-  function renderSelectedModelHeadline() {
-    const model = getActiveModel();
-    const product = getDemoProductBySeatModel(state.selected.seatModelId);
-
-    dom.selectedModelName.textContent = product?.displayName || model?.name || "Modello";
-    dom.selectedModelNote.textContent =
-      product?.longDescription || model?.notes || "Configurazione pronta per una presentazione premium.";
-
-    if(dom.heroTitle)dom.heroTitle.textContent = 'Configura la tua sella';
-  }
-
-  function countDistinctGroupVariants(group) {
-    const signatures = (group.slots || []).map((slotKey) => {
-      const selection = getSlotSelection(slotKey);
-      return `${selection.color}__${selection.finish}`;
-    });
-
-    return new Set(signatures).size;
-  }
-
-  function computePricing() {
-    const model = getActiveModel();
-    if (!model) return;
-    assertSelection(state.selected,state.catalog,model);
-    const example=priceSelection(state.selected);
-    state.pricing = {
-      basePrice: example.baseCents/100,
-      extras: {
-        brandLogo: example.logoCents/100,
-        individualCustomization: example.materialCents/100
-      },
-      total: example.totalCents/100
-    };
-  }
-
-  function buildSummaryLines() {
-    const model = getActiveModel();
-    const groups = buildSlotGroups(model);
-
-    return groups.map((group) => {
-      const repSlot = getGroupRepresentativeSlot(group);
-      const repSelection = getSlotSelection(repSlot);
-      const isMulti = countDistinctGroupVariants(group) > 1;
-
-      if (isMulti) {
-        return `<li><strong>${group.label}:</strong> personalizzazione dedicata</li>`;
-      }
-
-      return `<li><strong>${group.label}:</strong> ${getPaletteLabel(repSelection.color)} · ${getFinishLabel(repSelection.finish)}</li>`;
-    }).join("");
-  }
-
-  function renderQuickStrip() {
-    dom.quickVehicle.textContent = `${state.selected.brand || "—"} · ${state.selected.bikeYear || "—"}`;
-    dom.quickProduct.textContent =
-      getDemoProductBySeatModel(state.selected.seatModelId)?.displayName ||
-      getActiveModel()?.name ||
-      "—";
-    dom.quickTotal.textContent = formatCurrency(state.pricing.total);
-  }
-
-  function renderSummary() {
-    computePricing();
-
-    const product = getDemoProductBySeatModel(state.selected.seatModelId);
-
-    dom.summaryVehicle.innerHTML = `
-      <li><strong>Marchio:</strong> ${state.selected.brand || "—"}</li>
-      <li><strong>Modello:</strong> ${state.selected.bikeModel || "—"}</li>
-      <li><strong>Anno:</strong> ${state.selected.bikeYear || "—"}</li>
-    `;
-
-    dom.summaryDesign.innerHTML = `
-      <li><strong>Scelta:</strong> ${product?.displayName || getActiveModel()?.name || "—"}</li>
-    `;
-
-    dom.summaryFinish.innerHTML = buildSummaryLines();
-
-    dom.summaryText.innerHTML = `
-      <li><strong>Colore loghi:</strong> ${getPaletteLabel(state.selected.motoTextColor)}</li>
-      <li><strong>Logo moto:</strong> ${state.selected.brandLogoEnabled ? 'Presente' : 'Assente'}</li>
-    `;
-
-    dom.summaryBasePrice.textContent = formatCurrency(state.pricing.basePrice);
-    dom.summaryExtras.textContent = formatCurrency(
-      state.pricing.extras.brandLogo + state.pricing.extras.individualCustomization
-    );
-    dom.summaryTotal.textContent = formatCurrency(state.pricing.total);
-
-    renderQuickStrip();
-  }
-
-  function updateStepUI() {
-    dom.stepPanels.forEach((panel) => {
-      const step = Number(panel.dataset.stepPanel);
-      panel.hidden = step !== state.ui.activeStep;
-    });
-
-    dom.stepperItems.forEach((item) => {
-      item.classList.toggle("is-active", Number(item.dataset.step) === state.ui.activeStep);
-    });
-  }
-
-  function goToStep(step) {
-  const previous = state.ui.activeStep;
-  state.ui.activeStep = Math.max(1, Math.min(4, Number(step) || 1));
-  updateStepUI();
-  syncViewerModeByStep(previous !== state.ui.activeStep);
+function focusZone(key) {
+  if(!state.ready) return;
+  setRotation(false);
+  const area=key==='borderColor'?'brand':'materials';
+  engineApi.focusCameraToMeshes(state.scene,state.camera,state.asset.meshesByName,model().meshSlots[key],area);
 }
-
-  async function refreshViewerSafe() {
-    ensureSlotDefaultsForModel(getActiveModel());
-    if (!state.viewerReady || state.loadedModelId!==state.selected.seatModelId) return;
-    const request=++state.materialRequest, model=getActiveModel(), snapshot=structuredClone(state.selected);
-    state.materialInFlight++;
-    state.modelReady=false;
-    dom.viewerCanvas.dataset.materialsReady='false';
-    document.querySelector('#addToCartBtn').disabled=true;
-    document.querySelector('#demoStatus').textContent='Applicazione materiali selezionati…';
-    try {
-      await preloadMapsForActiveModel(model,snapshot);
-      await window.WD48Availability.wait();
-      if(request!==state.materialRequest||model.id!==state.loadedModelId||model.id!==state.selected.seatModelId)return;
-      applySelectionToViewer();
-      state.modelReady=true;
-      dom.viewerCanvas.dataset.materialsReady='true';
-      dom.viewerCanvas.dataset.modelId=model.id;
-      dom.viewerCanvas.dataset.materialBindings=JSON.stringify([...state.loaded.meshesByName].filter(([name,mesh])=>mesh.material?.bumpTexture).map(([name,mesh])=>({mesh:name,normal:mesh.material.bumpTexture.name,roughness:mesh.material.metallicTexture?.name,normalInvertY:mesh.material.bumpTexture.invertY,roughnessInvertY:mesh.material.metallicTexture?.invertY,roughnessGreen:mesh.material.useRoughnessFromMetallicTextureGreen,roughnessAlpha:mesh.material.useRoughnessFromMetallicTextureAlpha,metallicBlue:mesh.material.useMetallnessFromMetallicTextureBlue})));
-      document.querySelector('#addToCartBtn').disabled=false;
-      document.querySelector('#demoRetry').hidden=true;
-      window.WD46Display?.ready();
-      document.querySelector('#demoStatus').textContent='';
-      hideViewerNotice();
-    } catch (error) {
-      if(request!==state.materialRequest)return;
-      console.error("ERRORE refreshViewerSafe:", error);
-      document.querySelector('#demoRetry').hidden=false;
-      document.querySelector('#demoStatus').textContent='Materiale non caricato: la selezione non può essere aggiunta. Riprova.';
-      window.WD46Display?.error();
-      showViewerNotice(
-        'Texture non disponibile. La selezione non è stata aggiunta: usa Riprova caricamento.'
-      );
-    } finally {
-      state.materialInFlight--;
-      // Never dispose a ready texture while another in-flight request can still apply it.
-      if(state.materialInFlight===0&&state.modelReady)window.WDScene.releaseUnusedTextures(state.loaded.meshesByName);
-    }
+function bindSelection() {
+  state.scene.onPointerObservable.add(info=>{
+    if(!state.ready || !info.pickInfo?.hit) return;
+    const mesh=info.pickInfo.pickedMesh;
+    const key=zones().find(slot=>model().meshSlots[slot].includes(mesh?.name));
+    if(!key) return;
+    state.slot=key;
+    setRotation(false);
+    switchStep(2,false);
+    notify('Zona selezionata · '+label(key),1400);
+  },BABYLON.PointerEventTypes.POINTERTAP);
+}
+function preload(active,snapshot) {
+  const values={};
+  for(const [key,details] of Object.entries(snapshot.slots)) {
+    values[key]=details.color;
+    values[key.replace(/Color$/,'Finish')]=details.finish;
   }
-
-  async function bootViewer() {
-    try {
-      await window.WD48Availability.wait();
-      state.engine = window.WDScene.createEngine(dom.viewerCanvas);
-
-      const { scene, camera } = window.WDScene.createScene(state.engine, dom.viewerCanvas, {
-        environment: {
-          environmentUrl: "./assets/env/environmentSpecular.env",
-          envIntensity: 0.95,
-          exposure: 1,
-          contrast: 1,
-          clearColor: [0.97, 0.97, 0.98, 1]
-        },
-        lights: {
-          keyIntensity: 1.45,
-          fillIntensity: 0.50,
-          rimIntensity: 0.40
-        }
-      });
-
-      state.scene = scene;
-      state.camera = camera;
-      state.viewerReady = true;
-      hideViewerNotice();
-    } catch (error) {
-      console.error("ERRORE bootViewer:", error);
-      state.viewerReady = false;
-      showViewerNotice('Il viewer 3D non è disponibile. Usa Riprova caricamento.');
-      document.querySelector('#demoStatus').textContent='Viewer 3D non inizializzato. Puoi riprovare; nessuna selezione è stata inviata.';
-      document.querySelector('#demoRetry').hidden=false;
-      window.WD46Display?.error();
-      throw error;
-    }
+  return window.WDStartupPreloader.preloadSelectionMaps(state.scene,state.catalog,active,values,
+    {includeNoPatchVariant:true,noBrandLogoPatch:true});
+}
+function paintSurface(active,snapshot) {
+  const catalog=state.catalog,meshes=state.asset.meshesByName;
+  for(const [key,slot] of Object.entries(snapshot.slots)) {
+    const names=active.meshSlots[key];
+    const args={modelDef:active,modelsJson:catalog,slotKey:key,finishKey:slot.finish,colorKey:slot.color,hasBrandLogoPatch:false};
+    const normal=catalog.normalMapLibrary[window.WDMaterialResolver.resolveNormalMapId(args)];
+    const rough=catalog.roughnessMapLibrary[window.WDMaterialResolver.resolveRoughnessMapId(args)];
+    if(!normal||!rough) throw Error('Materiale incompleto');
+    engineApi.applyColorToMeshes(meshes,names,catalog.palettes.named[slot.color]);
+    engineApi.applyNormalMapToMeshes(state.scene,meshes,names,normal);
+    engineApi.applyRoughnessMapToMeshes(state.scene,meshes,names,rough);
   }
-
-  async function loadActiveModelIntoViewer() {
-  if (!state.viewerReady) return;
-
-  const model = getActiveModel();
-  if (!model) return;
-  const request=++state.modelRequest;
-  state.scene.__wdCamera47.stop('model-change');
-  ++state.materialRequest;
-  state.modelReady=false;
-  dom.viewerCanvas.dataset.materialsReady='false';
-  state.loadedModelId=null;
-  document.querySelector('#addToCartBtn').disabled=true;
-  document.querySelector('#demoRetry').hidden=true;
-  document.querySelector('#demoStatus').textContent='Caricamento '+model.name+' 3D e materiali selezionati…';
-  hideViewerNotice();
-
+  canvas.dataset.materialBindings=JSON.stringify([...meshes].filter(([,mesh])=>mesh.material?.bumpTexture).map(([name,mesh])=>({
+    mesh:name,normal:mesh.material.bumpTexture.name,roughness:mesh.material.metallicTexture?.name,
+    normalInvertY:mesh.material.bumpTexture.invertY,roughnessInvertY:mesh.material.metallicTexture?.invertY,
+    roughnessGreen:mesh.material.useRoughnessFromMetallicTextureGreen,
+    roughnessAlpha:mesh.material.useRoughnessFromMetallicTextureAlpha,
+    metallicBlue:mesh.material.useMetallnessFromMetallicTextureBlue
+  })));
+}
+let announced=false;
+async function applyMaterials() {
+  if(state.loadedId!==state.selected.seatModelId) return;
+  const ticket=++state.materialId,active=model(),snapshot=structuredClone(state.selected);
+  ready(false);
+  state.pending++;
+  const waitNotice=setTimeout(()=>{
+    if(ticket===state.materialId && announced && !state.ready) notify('Applico i materiali…',0);
+  },650);
   try {
-    const loaded=await window.WDScene.loadGLB(
-      state.scene,
-      state.camera,
-      state.loaded,
-      model.glb,
-      {
-        enableSSAO: true,
-        enableContactShadow: true,
-        isCurrent:()=>request===state.modelRequest&&state.selected.seatModelId===model.id
-      }
-    );
-    if(!loaded||request!==state.modelRequest)return;
-    for(const names of Object.values(model.meshSlots))for(const name of names)if(!state.loaded.meshesByName.has(name))throw Error('Mesh richiesta assente: '+name);
-    state.loadedModelId=model.id;
-    await refreshViewerSafe();
-    if(request!==state.modelRequest)return;
-
-    // Model import frames once. Texture completion must not snap a camera already moved.
-    syncViewerModeByStep(false);
-    if(state.modelReady)hideViewerNotice();
-  } catch (error) {
-    if(request!==state.modelRequest)return;
-    console.error("ERRORE loadActiveModelIntoViewer:", error);
-    state.modelReady=false;
-    document.querySelector('#addToCartBtn').disabled=true;
-    document.querySelector('#demoRetry').hidden=false;
-    document.querySelector('#demoStatus').textContent='Modello non caricato. Riprova oppure scegli l’altro modello.';
-    window.WD46Display?.error();
-    showViewerNotice('Il modello 3D non è stato caricato. Riprova oppure scegli l’altro modello.');
+    assertSelection(snapshot,state.catalog,active,state.compat);
+    await preload(active,snapshot);
+    await gate.wait();
+    if(ticket!==state.materialId||state.loadedId!==active.id||state.selected.seatModelId!==active.id) return;
+    paintSurface(active,snapshot);
+    canvas.dataset.modelId=active.id;
+    ready(true);
+    $('#demoRetry').hidden=true;
+    if(!announced || $('#demoStatus').textContent==='Applico i materiali…') notify();
+    loading();
+    if(!announced) {
+      announced=true;
+      display.ready();
+      requestAnimationFrame(()=>{
+        state.scene.__wdCamera47.resize();
+        if(state.ready) view('reset');
+      });
+    }
+  } catch {
+    if(ticket===state.materialId) fail('Materiale non disponibile. Riprova il caricamento.');
+  } finally {
+    clearTimeout(waitNotice);
+    state.pending--;
+    if(!state.pending && state.ready) engineApi.releaseUnusedTextures(state.asset.meshesByName);
   }
 }
-
-  function bindEvents() {
-    dom.stepperItems.forEach((btn) => {
-      btn.addEventListener("click", () => goToStep(btn.dataset.step));
+async function loadSeat() {
+  const active=model(),ticket=++state.importId;
+  ++state.materialId;
+  ready(false);
+  setRotation(false);
+  state.loadedId=null;
+  state.scene.__wdCamera47.stop('model-change');
+  $('#demoRetry').hidden=true;
+  const message='Caricamento 3D · '+productName();
+  if(announced) {notify();loading(message);}
+  else notify(message,0);
+  try {
+    const allowed=new Set(Object.values(active.meshSlots).flat());
+    const loaded=await engineApi.loadGLB(state.scene,state.camera,state.asset,active.glb,{
+      enableSSAO:!mobile(),enableContactShadow:true,allowed,
+      isCurrent:()=>ticket===state.importId&&active.id===state.selected.seatModelId
     });
-    document.querySelector('#addToCartBtn').addEventListener('click',()=>{
-      if(!state.modelReady)return;
-      const added=selectionDemo.add(state.selected,state.catalog,getActiveModel());
-      renderDemoSelection();
-      document.querySelector('#demoStatus').textContent=added.id+' aggiunto al carrello.';
-    });
+    if(!loaded||ticket!==state.importId) return;
+    for(const name of allowed) if(!state.asset.meshesByName.has(name)) throw Error('Geometria mancante');
+    state.loadedId=active.id;
+    await applyMaterials();
+  } catch {
+    if(ticket===state.importId) fail('Caricamento interrotto. Riprova la demo.');
   }
-
-  function renderDemoSelection(){
-    const list=document.querySelector('#demoSelection');list.replaceChildren();
-    for(const entry of selectionDemo.list()){
-      const entryModel=state.catalog.models.find(m=>m.id===entry.selected.seatModelId);
-      const item=document.createElement('li');item.textContent=entry.id+' — '+entry.selected.seatModelId.toUpperCase()+', '+entry.selected.brand+' / '+entry.selected.bikeModel+' / '+entry.selected.bikeYear+', '+Object.entries(entry.selected.slots).map(([key,value])=>(entryModel.ui.slotLabels?.[key]||key)+': '+getPaletteLabel(value.color)+' / '+getFinishLabel(value.finish)).join('; ')+'; logo moto '+(entry.selected.brandLogoEnabled?'presente':'assente')+'; colore loghi '+getPaletteLabel(entry.selected.motoTextColor)+' — '+formatCurrency(entry.price.totalCents/100);list.append(item);
-    }
-    if(!list.children.length){const item=document.createElement('li');item.textContent='Nessun articolo nella selezione demo.';list.append(item);}
-  }
-
-  function initStateFromData() {
-    const initialProduct = getInitialProductContext();
-
-    if (initialProduct?.seatModelId) {
-      state.selected.seatModelId = initialProduct.seatModelId;
-    }
-
-    const brands = Object.keys(state.compatibility?.index || {});
-    state.selected.brand = brands[0] || FALLBACK_BRANDS[0];
-    state.selected.bikeModel =
-      Object.keys(state.compatibility?.index?.[state.selected.brand] || {})[0] || "";
-    state.selected.bikeYear =
-      (state.compatibility?.index?.[state.selected.brand]?.[state.selected.bikeModel] || [])[0] || "";
-
-    ensureSlotDefaultsForModel(getActiveModel());
-    state.selected=initialSelection();
-    state.ui.activeCustomizationGroupId = getCustomizationMenuGroups()[0]?.id || null;
-  }
-
-  async function init() {
-    try {
-      if (!window.WDScene || !window.WDModelCatalogLoader || !window.WDMaterialResolver || !window.WDStartupPreloader) {
-        throw new Error("Core JS non caricati correttamente");
-      }
-
-      const [compatibility, demoProducts, catalog] = await Promise.all([
-        loadJson("./data/compatibility.json"),
-        loadJson("./data/demo-products.json"),
-        window.WDModelCatalogLoader.loadModelCatalog("./models.base.json")
-      ]);
-
-      state.compatibility = compatibility;
-      state.demoProducts = demoProducts;
-      state.catalog = catalog;
-
-      initStateFromData();
-      bindEvents();
-      renderVehicleSelectors();
-      renderModelCards();
-      renderSelectedModelHeadline();
-      renderCustomization();
-      renderSummary();
-      renderDemoSelection();
-      goToStep(1);
-
-      await bootViewer();
-      await loadActiveModelIntoViewer();
-      syncViewerModeByStep();
-    } catch (error) {
-      console.error("ERRORE init:", error);
-      showViewerNotice('La demo non è partita correttamente. Usa Riprova caricamento.');
-      document.querySelector('#demoRetry').hidden=false;
-      window.WD46Display?.error();
-      if (dom.heroTitle) dom.heroTitle.textContent = "La demo non è partita correttamente.";
-    }
-  }
-
-  document.querySelector('#demoRetry').addEventListener('click',async()=>{
-    if(!state.catalog){window.location.reload();return;}
-    try{
-      if(!state.viewerReady){state.engine?.dispose();await bootViewer();}
-      await loadActiveModelIntoViewer();
-    }catch{/* The visible boot error remains; never report a successful load. */}
+}
+async function bootViewer() {
+  await gate.wait();
+  state.engine=engineApi.createEngine(canvas);
+  const {scene,camera}=engineApi.createScene(state.engine,canvas,{
+    environment:{environmentUrl:'./assets/env/environmentSpecular.env',envIntensity:0.96,exposure:1.01,contrast:1.02,clearColor:[0.953,0.949,0.937,1]},
+    lights:{keyIntensity:1.42,fillIntensity:0.52,rimIntensity:0.5}
   });
-  if (document.readyState === 'loading') document.addEventListener("DOMContentLoaded", init);
-  else init();
-})();
+  state.scene=scene;state.camera=camera;
+  const setBackdrop=()=>{
+    const dark=document.documentElement.dataset.theme==='dark';
+    scene.clearColor=dark?new BABYLON.Color4(0.134,0.138,0.142,1):new BABYLON.Color4(0.953,0.949,0.937,1);
+  };
+  setBackdrop();
+  const themeObserver=new MutationObserver(setBackdrop);
+  themeObserver.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  scene.onDisposeObservable.addOnce(()=>themeObserver.disconnect());
+  bindSelection();
+}
+function bindControls() {
+  all('[data-step]').forEach(button=>button.addEventListener('click',()=>switchStep(+button.dataset.step,false)));
+  all('[data-view]').forEach(button=>button.addEventListener('click',()=>view(button.dataset.view)));
+  $('#resetView').addEventListener('click',()=>view('reset'));
+  for(const name of ['pointerdown','wheel','keydown']) canvas.addEventListener(name,()=>{
+    if(state.spin) setRotation(false);
+  },{passive:true});
+  $('#nextStep').addEventListener('click',()=>switchStep(Math.min(4,state.step+1)));
+  $('#addToCartBtn').addEventListener('click',()=>{
+    if(!state.ready) return;
+    cart.add(state.selected,state.catalog,model(),state.compat);
+    drawCart();
+    $('#panelBody').scrollTop=$('#panelBody').scrollHeight;
+    notify('Sella aggiunta al carrello demo.');
+  });
+  $('#newDesign').addEventListener('click',()=>{
+    const oldId=state.selected.seatModelId;
+    state.selected=initialSelection();
+    state.slot='seatColor';
+    $('#modelChangeStatus').textContent='';
+    switchStep(1);
+    if(oldId!==state.selected.seatModelId) loadSeat();
+    else {view('reset');applyMaterials();}
+  });
+}
+async function json(url) {
+  await gate.wait();
+  const response=await fetch(url);
+  if(!response.ok) throw Error('Catalogo non disponibile');
+  return response.json();
+}
+async function init() {
+  try {
+    const [compat,products,catalog]=await Promise.all([
+      json('./data/compatibility.json'),json('./data/demo-products.json'),
+      window.WDModelCatalogLoader.loadModelCatalog('./models.base.json')
+    ]);
+    state.compat=compat;
+    state.products=products.products;
+    state.catalog=catalog;
+    assertSelection(state.selected,catalog,model(),compat);
+    switchStep(1,false);
+    bindControls();
+    await bootViewer();
+    await loadSeat();
+  } catch {
+    fail('La demo non si è avviata. Riprova o torna alla pagina del servizio.');
+  }
+}
+$('#demoRetry').addEventListener('click',()=>{
+  if(!state.scene){location.reload();return;}
+  announced=false;
+  loadSeat();
+});
+init();
