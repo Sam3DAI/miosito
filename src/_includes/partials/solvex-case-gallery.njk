@@ -3,7 +3,7 @@
   <p>{{ project.detail | escape }}</p>
   {% if project.privacyNote %}<p>{{ project.privacyNote | escape }}</p>{% endif %}
   <ol>{% for view in project.views %}<li><a href="{{ view.large }}">{{ view.caption | escape }}</a></li>{% endfor %}</ol>
-  <a class="button button--page button--quote" data-cta-role="quote" href="{{ destination }}">{{ action }}</a>
+  <a class="button button--page button--quote" data-cta-role="quote" href="{{ destination }}">Richiedi un preventivo</a>
 </section>
 <dialog class="proof-gallery" data-project-dialog="{{ project.id }}" aria-labelledby="gallery-title-{{ project.id }}" aria-describedby="gallery-description-{{ project.id }}">
   <header class="proof-gallery__header"><h3 id="gallery-title-{{ project.id }}">{{ project.name | escape }}</h3><button type="button" class="proof-gallery__close" data-gallery-close aria-label="Chiudi la galleria {{ project.name | escape }}" autofocus><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m6 6 12 12M18 6 6 18"/></svg></button></header>
@@ -28,7 +28,7 @@
       <span data-gallery-status role="status" aria-live="polite">Immagine 1 di {{ project.views | length }}</span>
       <button type="button" data-gallery-next aria-label="Immagine successiva"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m9.5 5 7 7-7 7"/></svg></button>
     </nav>
-    <a class="proof-gallery__large" data-gallery-large-link href="{{ project.views[0].large }}" target="_blank" rel="noopener">Apri immagine in grande <span class="visually-hidden">(nuova scheda)</span><span aria-hidden="true">{{ "↗" if pageKey == "home" else "↓" }}</span></a>
+    <a class="proof-gallery__large" data-gallery-large-link href="{{ project.views[0].large }}" target="_blank" rel="noopener">Apri immagine in grande <span class="visually-hidden">(nuova scheda)</span><span aria-hidden="true">↗</span></a>
   </footer>
-  <div class="proof-gallery__cta"><a class="button button--page button--quote" data-cta-role="quote" href="{{ destination }}">{{ action }} <span aria-hidden="true">↗</span></a></div>
+  <div class="proof-gallery__cta"><a class="button button--page button--quote" data-cta-role="quote" href="{{ destination }}">Richiedi un preventivo <span aria-hidden="true">{{ "↗" if pageKey == "home" else "↓" }}</span></a></div>
 </dialog>

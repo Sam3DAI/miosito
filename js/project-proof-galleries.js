@@ -153,7 +153,13 @@
       for (const button of buttons) button.setAttribute('aria-pressed',String(button.getAttribute('aria-controls') === id));
     };
     if (picker && stories.length === buttons.length && buttons.every(b=>stories.some(s=>s.id===b.getAttribute('aria-controls')))) {
-      for (const button of buttons) button.addEventListener('click',()=>selectStory(button.getAttribute('aria-controls')));
+      for (const button of buttons) button.addEventListener('click', () => {
+        const id = button.getAttribute('aria-controls');
+        selectStory(id);
+        if (/^#(?:caso-|progetto-)/.test(location.hash)) {
+          try { history.replaceState(history.state, '', '#' + id); } catch { /* Optional fragment sync. */ }
+        }
+      });
       selectStory(stories[0].id);
       picker.hidden=false;
     }
@@ -166,7 +172,7 @@
         const open = story.querySelector('[data-project-trigger][aria-haspopup="dialog"]');
         if (open) { story.scrollIntoView({block:'center',behavior:'instant'}); open.click(); return; }
       }
-      if(fragment===story.id) (picker || story).scrollIntoView({block:'start',behavior:'instant'});
+      if(fragment===story.id) (picker && !picker.hidden ? picker : story).scrollIntoView({block:'start',behavior:'instant'});
     }
     window.addEventListener('hashchange',followStory);
     window.addEventListener('DOMContentLoaded',followStory,{once:true});
@@ -187,6 +193,7 @@
     if(!target||!modal)return;
     e.preventDefault();
     modal.addEventListener('close', ()=>{
+      try { history.replaceState(history.state, '', url.hash); } catch { /* Focus still works without history. */ }
       target.tabIndex=-1;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'start'});
