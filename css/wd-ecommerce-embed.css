@@ -29,8 +29,22 @@
 .wd46-embed__controls{gap:.7rem 1.4rem}
 .wd46-embed__controls .sx-link{display:inline-flex;align-items:center;gap:.45rem}
 .wd46-embed__note{text-align:right}
-.wd46-embed__stage iframe{height:clamp(690px,84svh,824px)}
-.wd46-embed[data-state="ready"] .wd46-embed__controls{padding:.75rem 1.25rem}
+.wd46-embed{scroll-margin-top:calc(var(--sx-header-height) + 6px);overflow-anchor:none}
+.wd46-embed[data-state="ready"] .wd46-embed__controls{padding:.25rem 1.15rem}
+/* Reserve space for the actual toolbar, even when it wraps or text is enlarged. */
+.wd46-embed:is([data-state="loading"],[data-state="ready"])[data-available="true"]:not(:fullscreen):not([data-expanded="fallback"]){
+ display:grid;grid-template-rows:auto minmax(0,1fr);
+ height:clamp(450px,calc(100svh - var(--sx-header-height) - 14px),896px);
+}
+.wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__stage{min-height:0}
+.wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__stage iframe{height:100%;min-height:0}
+@media(min-width:595px) and (max-height:560px){
+ .wd46-embed:is([data-state="loading"],[data-state="ready"])[data-available="true"]:not(:fullscreen):not([data-expanded="fallback"]){
+  height:max(250px,calc(100svh - var(--sx-header-height) - 14px));
+ }
+ .wd46-embed[data-state="ready"] .wd46-embed__note{display:none}
+ .wd46-embed[data-state="ready"] .wd46-embed__controls{padding-block:0;justify-content:flex-end}
+}
 @media(max-width:760px){
  .wd46-embed__controls{gap:.9rem;align-items:center;justify-content:center;padding:1.2rem .7rem}
  .wd46-embed__note{text-align:center}
@@ -38,5 +52,5 @@
  .wd46-embed__controls .sx-primary{padding:.84rem 1rem;font-size:.95rem}
  .wd46-embed__poster img{aspect-ratio:1.5}
  .wd46-embed[data-state="ready"] .wd46-embed__note{display:none}
- .wd46-embed__stage iframe{height:clamp(660px,86svh,810px)}
+ .wd46-embed[data-state="ready"] .wd46-embed__controls{justify-content:flex-end}
 }

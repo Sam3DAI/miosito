@@ -211,6 +211,11 @@ summary {margin-top:6px;padding:7px 0}
   .model strong {font-size:.91rem}
 }
 @media (max-width:530px) and (max-height:470px) {.studio-layout {min-height:550px}}
+@media (max-width:530px) and (max-height:470px) {
+  [data-embedded=true] .studio-layout {min-height:370px;grid-template-rows:clamp(126px,35%,164px) minmax(0,1fr)}
+  [data-embedded=true] .view-caption {inset:5px 8px auto}
+  [data-embedded=true] .view-bottom {bottom:4px}
+}
 @media (max-width:290px) {.view-toolbox {gap:0}.round,.view-toolbox button {width:34px}}
 @media (prefers-reduced-motion:reduce) {
   *,*::before,*::after {animation:none!important;transition:none!important;scroll-behavior:auto!important}

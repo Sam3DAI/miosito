@@ -34,7 +34,7 @@ test('47 toolbar stays dormant and preserves a native standalone fallback until 
  const markup=fs.readFileSync(new URL('../src/_includes/partials/wd-ecommerce-demo.njk',import.meta.url),'utf8');
  assert.ok(markup.indexOf('data-wd47-fullscreen')<markup.indexOf('data-wd46-poster'));
  assert.match(markup,/<a[^>]+data-wd47-fullscreen[^>]+href="\/demo\/ecommerce\/"/);
- assert.equal((markup.match(/Demo con prezzi esemplificativi\./g)||[]).length,1);
+ assert.equal((markup.match(/Prodotto e prezzi di esempio\. Nessun acquisto reale\./g)||[]).length,1);
  assert.doesNotMatch(markup,/Apri la demo in pagina intera|Nessun ordine viene inviato/);
 });
 

@@ -219,7 +219,7 @@ test('WD46 requests exactly one same-origin demo on click with bounded sandbox a
     assert.equal(new URL(f.navigations[0].url).origin, origin);
     assert.equal(frame.getAttribute('sandbox'), 'allow-scripts allow-same-origin');
     assert.equal(frame.getAttribute('referrerpolicy'), 'no-referrer');
-    assert.match(frame.title, /WDRacing.*prezzi esemplificativi/);
+    assert.equal(frame.title, 'Configuratore 3D di selle con prezzi di esempio');
     assert.equal(f.hosts[0].host.dataset.state, 'loading');
     assert.equal(f.hosts[0].host.getAttribute('aria-busy'), 'true');
     assert.equal(f.hosts[0].stage.hidden, false);
@@ -248,7 +248,7 @@ test('WD46 authenticated ready clears timeout, restores busy state and moves foc
   f.message(READY);
   assert.equal(f.hosts[0].host.dataset.state, 'ready');
   assert.equal(f.hosts[0].host.getAttribute('aria-busy'), 'false');
-  assert.equal(f.hosts[0].start.hidden, false);
+  assert.equal(f.hosts[0].start.hidden, true);
   assert.equal(f.hosts[0].start.disabled, true);
   assert.equal(f.document.activeElement, frame);
   assert.equal(frame.focusCount, 1);
@@ -504,4 +504,20 @@ test('WD46 embed performs no form/provider/backend calls, external navigation or
   assert.ok(f.navigations.every(entry => new URL(entry.url).pathname === '/demo/ecommerce/'));
   assert.doesNotMatch(source, /https?:\/\/|localhost|FormData|sendBeacon|XMLHttpRequest|\bfetch\s*\(|\.submit\s*\(/);
   assert.throws(() => fixture({ code: `${source}\nfetch('https://blocked.example.invalid');` }), /Forbidden fixture network operation: fetch/);
+});
+
+test('A launch aligns once, then focus respects the current scroll position', () => {
+  const f = fixture();
+  const moves = [];
+  f.hosts[0].host.scrollIntoView = ({block, behavior}) => moves.push([block,behavior]);
+  const frame = f.activate();
+  assert.deepEqual(moves, [['start','instant']]);
+  const focus = frame.focus.bind(frame);
+  let preventScroll = false;
+  frame.focus = (options) => { preventScroll = options?.preventScroll; focus(); };
+  f.message(READY);
+  f.message(READY);
+  assert.equal(moves.length,1);
+  assert.equal(preventScroll,true);
+  assert.equal(frame.focusCount,1);
 });

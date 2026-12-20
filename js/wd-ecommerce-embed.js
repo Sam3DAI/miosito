@@ -68,7 +68,14 @@
       clearTimeout(timeout);
       timeout = setTimeout(fail, 45000);
     };
-    start.addEventListener('click', () => activate());
+    start.addEventListener('click', () => {
+      activate();
+      // Keep the 3D view and the order controls together after the explicit start.
+      // Align once, never pull a visitor back if they scroll while the model loads.
+      if (host.dataset.state === 'loading' && !document.fullscreenElement && !fallbackRestore) {
+        host.scrollIntoView?.({block:'start',behavior:'instant'});
+      }
+    });
     // Fullscreen changes the existing container, never creates a second demo.
     // The anchor remains a native standalone fallback until enhancement binds.
     if (fullscreen && fullscreenLabel) {
@@ -180,7 +187,7 @@
         start.hidden = true;
         start.disabled = true;
         start.textContent = 'Avvia demo';
-        if (moveFocus && gate.allowed()) frame.focus();
+        if (moveFocus && gate.allowed() && visible) frame.focus({preventScroll:true});
         updateAvailability();
         control();
       } else if (value.type === 'solvex-wd46-error') fail();

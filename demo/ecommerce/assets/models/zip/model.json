@@ -151,7 +151,7 @@
   },
   "normalMapLibrary": {
     "zip_grip": {
-      "file": "./assets/maps/cdde4c8e481c6282014e3fd6038e6c584684e5d105be60a9052dac0442c76afc.jpg",
+      "file": "./assets/maps/3707cffb489193958f469e48a81669c7bf0255244f7c49f8e506e28876e69f40.jpg",
       "level": 3,
       "uScale": 1,
       "vScale": 1,
@@ -159,7 +159,7 @@
       "invertX": true
     },
     "zip_similpelle": {
-      "file": "./assets/maps/c78d8f6c792000acd7d8b58fa37c8ea5a321ac73ac6631353050a6e0f9aa6da2.jpg",
+      "file": "./assets/maps/8b1615ffa59d5e99d7a8ea5f09ea9b487afc9e8e35fcf0916c21ac0a7c3258b9.jpg",
       "level": 5,
       "uScale": 1,
       "vScale": 1,
@@ -167,7 +167,7 @@
       "invertX": true
     },
     "zip_prisma": {
-      "file": "./assets/maps/3466d4023c3d5b40000c82f9b9be7b424d144034dd495fc86a85b605a0f4a494.jpg",
+      "file": "./assets/maps/19e5f27a435eed28d4aaf14fdff7be5d4fae95a47ecc38a244f72f2ee3e05446.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -175,7 +175,7 @@
       "invertX": true
     },
     "zip_carbon": {
-      "file": "./assets/maps/42401518c718df85349e9ecdc97272cc9fec2b88f0d9af2cf61e10ef2bac864b.jpg",
+      "file": "./assets/maps/96b23b767caf6e74672983b038a87b67b1a80cb48ae61a63ff531e757e999a23.jpg",
       "level": 3,
       "uScale": 1,
       "vScale": 1,
@@ -183,7 +183,7 @@
       "invertX": true
     },
     "zip_replica_nero": {
-      "file": "./assets/maps/fdd16c4413d91c2b991f04f5587312e9461dc8b41b08778f5f4f0ee0dca3a7cf.jpg",
+      "file": "./assets/maps/66fd637ec808f41e297561e867e2d220a746db505636ba23c17a3a8ecdb490f0.jpg",
       "level": 3,
       "uScale": 1,
       "vScale": 1,
@@ -191,7 +191,7 @@
       "invertX": true
     },
     "zip_artico_replica": {
-      "file": "./assets/maps/fdd16c4413d91c2b991f04f5587312e9461dc8b41b08778f5f4f0ee0dca3a7cf.jpg",
+      "file": "./assets/maps/66fd637ec808f41e297561e867e2d220a746db505636ba23c17a3a8ecdb490f0.jpg",
       "level": 3,
       "uScale": 1,
       "vScale": 1,
@@ -199,7 +199,7 @@
       "invertX": true
     },
     "zip_sphere": {
-      "file": "./assets/maps/240d4f54d26e61987ff5a136eaa37bf6b8949e327ecfcb2e886288618d6ccb3b.jpg",
+      "file": "./assets/maps/e0ba39f5f74d1dddee98aaeb8b0da64ed0e23bbf2fbe96d96139b48d74ba91f1.jpg",
       "level": 3,
       "uScale": 1,
       "vScale": 1,
@@ -265,7 +265,7 @@
   },
   "roughnessMapLibrary": {
     "zip_grip_roughness": {
-      "file": "./assets/maps/9dedc9bf1cde03681eeb0dcbd0d391efb5d6faeabaecffe9ca0fabc88d55cc5a.jpg",
+      "file": "./assets/maps/5ec903f0bbd4ce36032c773f45592953cde4448e07343b83753286b643ad7053.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -273,7 +273,7 @@
       "invertX": false
     },
     "zip_similpelle_roughness": {
-      "file": "./assets/maps/72ae5294dba5db961bb5082f8c0e55d61b1cf56b325149da981f2d12a93be8d0.jpg",
+      "file": "./assets/maps/48c3a4e670e115774e22291b72f22e16636d4ec4987371f69174555347d335a0.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -281,7 +281,7 @@
       "invertX": false
     },
     "zip_prisma_roughness": {
-      "file": "./assets/maps/9dedc9bf1cde03681eeb0dcbd0d391efb5d6faeabaecffe9ca0fabc88d55cc5a.jpg",
+      "file": "./assets/maps/5ec903f0bbd4ce36032c773f45592953cde4448e07343b83753286b643ad7053.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -289,7 +289,7 @@
       "invertX": false
     },
     "zip_carbon_roughness": {
-      "file": "./assets/maps/9d5b42582e927b6b17fd724aa1fe3e87278bcbb9b723d212faeee6fc7c994c05.jpg",
+      "file": "./assets/maps/dfe8a34546c4afdc705df51ef1cc542d41c43341ed10877d81e101b912fe8696.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -297,7 +297,7 @@
       "invertX": false
     },
     "zip_replica_nero_roughness": {
-      "file": "./assets/maps/eacae23325875202c5a2a9bd9f09fa2d7cdaf0d7c949d478f7cf858cdd5a6106.jpg",
+      "file": "./assets/maps/4ef6f6e1cb1fa3c3d441497b0237746b71d968c3553e447b59d6b6f39ab5b90a.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -305,7 +305,7 @@
       "invertX": false
     },
     "zip_artico_replica_roughness": {
-      "file": "./assets/maps/eacae23325875202c5a2a9bd9f09fa2d7cdaf0d7c949d478f7cf858cdd5a6106.jpg",
+      "file": "./assets/maps/4ef6f6e1cb1fa3c3d441497b0237746b71d968c3553e447b59d6b6f39ab5b90a.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,
@@ -313,7 +313,7 @@
       "invertX": false
     },
     "zip_sphere_roughness": {
-      "file": "./assets/maps/9dedc9bf1cde03681eeb0dcbd0d391efb5d6faeabaecffe9ca0fabc88d55cc5a.jpg",
+      "file": "./assets/maps/5ec903f0bbd4ce36032c773f45592953cde4448e07343b83753286b643ad7053.jpg",
       "level": 2,
       "uScale": 1,
       "vScale": 1,

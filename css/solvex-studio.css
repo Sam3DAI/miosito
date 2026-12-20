@@ -106,8 +106,15 @@ p.sx-legal{text-align:center}p.sx-rule{margin-top:-.6rem;color:var(--sx-warning)
  .sx-direct{padding:1.9rem 1.3rem}.sx-inbox .sx-options{padding:1.5rem}
 }
 @media print{
- body:has(#sx-invoice[open]) *{visibility:hidden!important}
+ body:has(#sx-invoice[open])>:not(main),main:has(#sx-invoice[open])>:not(#esempio-cpq),#esempio-cpq:has(#sx-invoice[open])>:not(#sx-invoice){display:none!important}
+ body:has(#sx-invoice[open]),body:has(#sx-invoice[open]) main,#esempio-cpq:has(#sx-invoice[open]){display:block!important;overflow:visible!important;margin:0!important;padding:0!important;height:auto!important;min-height:0!important;box-shadow:none;background:white}
+ #sx-invoice[open] .sx-doc{break-inside:avoid;padding:0}
  body:has(#sx-invoice[open]) #sx-invoice,body:has(#sx-invoice[open]) #sx-invoice *{visibility:visible!important;color:#111!important;background:white!important}
- body:has(#sx-invoice[open]) #sx-invoice{position:fixed;inset:0 0 auto;width:100%;margin:0;max-height:none;box-shadow:none;border:0}
- #sx-invoice button{display:none!important}#sx-invoice::backdrop{background:white}
+ body:has(#sx-invoice[open]) #sx-invoice{position:static;inset:auto;width:100%;max-width:none;margin:0;max-height:none;overflow:visible;box-shadow:none;border:0}
+ #sx-invoice button,#sx-invoice::backdrop{display:none!important}
+ body:has(#sx-invoice[open]) #esempio-cpq{width:100%;max-width:none;border-radius:0}
+ body:has(#sx-invoice[open]) #sx-invoice{border-radius:0}
+ #sx-invoice[open] .sx-doc{gap:1rem}
+ #sx-invoice[open] .sx-top{padding-bottom:.8rem;border-bottom:1px solid #999}
+ #sx-invoice[open] .sx-total{border-color:#999}
 }
