@@ -210,3 +210,19 @@ p.sx-legal{text-align:center}p.sx-rule{margin-top:-.6rem;color:var(--sx-warning)
   .sx-work .proof-gallery__cta>.button{font-size:.9rem}
   .sx-home-links a{min-height:44px}
 }
+/* Keep the service quote one tap away after scrolling beyond the intro. */
+@media(max-width:55rem){
+  .site-header.is-scrolled:not(.is-menu-active):not(:has([data-site-menu][open])) .header-cta{display:inline-flex;min-height:44px;padding:.6rem .85rem;font-size:.86rem}
+  .header-cta .sx-short-quote[hidden]{display:inline!important}
+  .header-cta .sx-full-quote{display:none}
+  .site-header__inner{gap:.4rem}
+  .site-header__actions{gap:.28rem}
+  .site-navigation__secondary .site-navigation__cta{justify-self:stretch}
+}
+@media(max-width:25rem){
+  .site-header.is-scrolled:not(.is-menu-active) .brand__name{display:none}
+  .site-header.is-scrolled .brand__mark{width:2.1rem;height:2.1rem}
+}
+@media(max-width:20rem){
+  .site-header.is-scrolled:not(.is-menu-active):not(:has([data-site-menu][open])) .header-cta{padding:.52rem .55rem;font-size:.8rem}
+}
