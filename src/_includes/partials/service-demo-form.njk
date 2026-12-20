@@ -2,9 +2,9 @@
 <section class="section container" aria-labelledby="service-demo-title">
   <div class="service-demo-shell">
     <div class="section-heading" id="demo-form">
-      <span class="section-kicker">{% if pageKey == "cpq" or pageKey == "ecommerce" %}Primo confronto{% else %}Richiesta demo{% endif %}</span>
+      <span class="section-kicker">Richiesta di preventivo</span>
       <h2 id="service-demo-title">{{ demo.heading | replace("e-commerce", '<span class="word-keep">e-commerce</span>') | safe }}</h2>
-      {% if pageKey == "cpq" %}<p>Quale controllo rallenta i tuoi preventivi? Ti rispondo io, Samuele, con un esempio pertinente e i dati che servono per stimare il progetto. Per ora bastano poche righe, senza listini riservati.</p>{% elif pageKey == "ecommerce" %}<p>Indicami un prodotto, le varianti e la piattaforma del negozio. Ti rispondo io, Samuele, con le verifiche necessarie per collegare configuratore e carrello.</p>{% else %}<p>Raccontaci il tuo obiettivo. Ti mostriamo gli esempi e le funzionalità più pertinenti.</p>{% endif %}
+      {% if pageKey == "cpq" %}<p>Quale controllo rallenta i tuoi preventivi? Ti rispondo io, Samuele, con un esempio pertinente e i dati che servono per stimare il progetto. Per ora bastano poche righe, senza listini riservati.</p>{% elif pageKey == "ecommerce" %}<p>Indicami un prodotto, le varianti e la piattaforma del negozio. Ti rispondo io, Samuele, con le verifiche necessarie per collegare configuratore e carrello.</p>{% elif pageKey == "planner" %}<p>Indicami una linea di prodotti e un vincolo da rispettare. Ti rispondo io, Samuele, con una proposta per la prima prova e i dati che servono per stimare il lavoro.</p>{% else %}<p>Descrivi un’attività che ripeti spesso e cosa vuoi controllare prima di confermare. Ti rispondo io, Samuele, indicando quali passaggi si possono automatizzare. Evita dati riservati.</p>{% endif %}
     </div>
     <form id="service-demo-form" name="{{ demo.name }}" action="/richiesta-ricevuta.html" method="POST" data-netlify="true" netlify-honeypot="_honey" aria-describedby="service-demo-legend">
       <input type="hidden" name="form-name" value="{{ demo.name }}">
@@ -30,13 +30,13 @@
         </div>
       </div>
       <div class="service-demo-field">
-        <label for="sd-website">Sito attuale o riferimento</label>
+        <label for="sd-website">Sito attuale o riferimento (facoltativo)</label>
         <input id="sd-website" type="url" name="website" autocomplete="url" inputmode="url" placeholder="https://..." aria-describedby="sd-website-error">
         <span id="sd-website-error" class="service-demo-error" aria-live="polite"></span>
       </div>
       <div class="service-demo-field">
         <label for="sd-message">Messaggio *</label>
-        <textarea id="sd-message" name="message" rows="5" required aria-describedby="sd-message-error" placeholder="{% if pageKey == "cpq" %}Ad esempio, i nostri agenti usano Excel. Vorremmo controllare le misure compatibili e applicare sconti diversi per rivenditore.{% elif pageKey == "ecommerce" %}Ad esempio, vendiamo poltrone su WooCommerce. Il cliente deve vedere il tessuto scelto e il relativo sovrapprezzo.{% else %}Obiettivo, utenti e passaggio da rendere più semplice.{% endif %}"></textarea>
+        <textarea id="sd-message" name="message" rows="5" required aria-describedby="sd-message-error" placeholder="{% if pageKey == "cpq" %}Ad esempio, i nostri agenti usano Excel. Vorremmo controllare le misure compatibili e applicare sconti diversi per rivenditore.{% elif pageKey == "ecommerce" %}Ad esempio, vendiamo poltrone su WooCommerce. Il cliente deve vedere il tessuto scelto e il relativo sovrapprezzo.{% elif pageKey == "planner" %}Ad esempio, vendiamo pareti attrezzate. Il cliente deve vedere quanti moduli entrano tra la porta e la finestra.{% else %}Ad esempio, riceviamo richieste via email. Vorremmo estrarre misure e quantità e controllarle prima di creare una bozza.{% endif %}"></textarea>
         <span id="sd-message-error" class="service-demo-error" aria-live="polite"></span>
       </div>
       <div class="service-demo-privacy">
@@ -49,7 +49,7 @@
     </form>
     <div id="service-demo-success" class="service-demo-success" role="status" tabindex="-1" hidden>
       <h3>Richiesta ricevuta.</h3>
-      <p>La esamineremo per proporti esempi e funzionalità pertinenti al tuo obiettivo.</p>
+      <p>Ti risponderò all’indirizzo indicato per approfondire il tuo progetto.</p>
     </div>
   </div>
 </section>

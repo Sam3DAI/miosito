@@ -53,8 +53,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Tema
   const THEME_KEY = 'theme';
   const mediaDark = window.matchMedia('(prefers-color-scheme: dark)');
-  function currentTheme() {
-    const saved = localStorage.getItem(THEME_KEY);
+  function storedTheme() {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+}
+function currentTheme() {
+    const saved = storedTheme();
     if (saved === 'light' || saved === 'dark') return saved;
     return mediaDark.matches ? 'dark' : 'light';
   }
@@ -80,9 +83,10 @@ document.addEventListener('DOMContentLoaded', () => {
   applyTheme(currentTheme());
   themeToggle?.addEventListener('click', () => {
     const newTheme = body.classList.contains('dark-mode') ? 'light' : 'dark';
-    localStorage.setItem(THEME_KEY, newTheme); applyTheme(newTheme);
+    try { localStorage.setItem(THEME_KEY, newTheme); } catch { /* Optional preference. */ }
+    applyTheme(newTheme);
   });
-  mediaDark.addEventListener('change', (e) => { if (!localStorage.getItem(THEME_KEY)) applyTheme(e.matches ? 'dark' : 'light'); });
+  mediaDark.addEventListener('change', (e) => { if (!storedTheme()) applyTheme(e.matches ? 'dark' : 'light'); });
 
   /* ---------------------------------
    * Carousel: frecce + loop infinito

@@ -94,7 +94,8 @@ twitter:
         <div class="section-heading" id="contatti">
           <span class="section-kicker">Richiesta di preventivo</span>
           <h2 id="contact-form-title">Descrivi il progetto.</h2>
-          <p>Evita dati riservati. Approfondiremo i dettagli al primo confronto.</p>
+          <p>Ti indicherò quali dati servono per stimare tempi e costi. Per ora evita di condividere informazioni riservate.</p>
+          <div class="sx-mini-contacts"><a class="sx-link" href="mailto:{{ site.email }}">{{ site.email }}</a><a class="sx-link" href="tel:+393474380837">{{ site.phone }}</a></div>
           <p>I campi contrassegnati con * sono obbligatori.</p>
         </div>
 
@@ -154,7 +155,7 @@ twitter:
 
           <div class="form-field">
             <label for="message">Messaggio *</label>
-            <textarea id="message" name="message" rows="6" required aria-required="true" aria-invalid="false" aria-describedby="message-error" autocomplete="off"></textarea>
+            <textarea id="message" placeholder="Ad esempio, produciamo cucine. Vorremmo che i rivenditori potessero comporre i moduli e generare il preventivo in PDF." name="message" rows="6" required aria-required="true" aria-invalid="false" aria-describedby="message-error" autocomplete="off"></textarea>
             <span id="message-error" class="error-message" role="alert" aria-live="assertive"></span>
           </div>
 

@@ -232,3 +232,7 @@ summary {margin-top:6px;padding:7px 0}
   [aria-pressed=true],[aria-current] {outline:2px solid Highlight;outline-offset:-3px}
   .dot,.sample i,.zone i,.swatch i {forced-color-adjust:none}
 }
+/* Leave room for the bottom tools in short mobile embeds. */
+@media (max-width:530px) and (max-height:550px) {
+  [data-embedded=true] #seatCanvas {height:calc(100% - 24px)}
+}

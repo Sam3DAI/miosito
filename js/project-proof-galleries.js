@@ -128,7 +128,7 @@
     trigger.addEventListener("click", function (event) {
       if (modifiedClick(event)) return;
       if (dragged(event)) { event.preventDefault(); return; }
-      if (open(trigger, function () { show(0); })) event.preventDefault();
+      if (open(trigger, function () { show(Number(trigger.dataset.firstView) || 0); })) event.preventDefault();
       else fallback.hidden = false;
     });
     previous.addEventListener("click", function () { show(index - 1); });
@@ -141,20 +141,65 @@
     });
     fallback.hidden = true;
   });
+  // A local fragment only. No storage, identifiers or contact details in links.
+  const showcase = document.querySelector('[data-sx-work]');
+  if (showcase) {
+    const picker = showcase.querySelector('[data-sx-pick]');
+    const buttons = [...(picker?.querySelectorAll('button') || [])];
+    const stories = [...showcase.querySelectorAll('[data-sx-story]')];
+    const selectStory = id => {
+      if (!stories.some(story => story.id === id)) return;
+      for (const story of stories) story.hidden = story.id !== id;
+      for (const button of buttons) button.setAttribute('aria-pressed',String(button.getAttribute('aria-controls') === id));
+    };
+    if (picker && stories.length === buttons.length && buttons.every(b=>stories.some(s=>s.id===b.getAttribute('aria-controls')))) {
+      for (const button of buttons) button.addEventListener('click',()=>selectStory(button.getAttribute('aria-controls')));
+      selectStory(stories[0].id);
+      picker.hidden=false;
+    }
+    function followStory() {
+      const fragment = location.hash.slice(1);
+      const story = stories.find(s=>s.id===fragment || s.id.replace('caso-','progetto-')===fragment);
+      if (!story) return;
+      selectStory(story.id);
+      if (fragment.startsWith('progetto-') && !document.querySelector('dialog[open]')) {
+        const open = story.querySelector('[data-project-trigger][aria-haspopup="dialog"]');
+        if (open) { story.scrollIntoView({block:'center',behavior:'instant'}); open.click(); return; }
+      }
+      if(fragment===story.id) (picker || story).scrollIntoView({block:'start',behavior:'instant'});
+    }
+    window.addEventListener('hashchange',followStory);
+    window.addEventListener('DOMContentLoaded',followStory,{once:true});
+    document.addEventListener('click', e=>{
+      const a = e.target.closest('a[href^="#caso-"]');
+      if(!a || modifiedClick(e))return;
+      selectStory(a.hash.slice(1));
+    });
+  }
+  // Release the dialog before returning to the form, after the previous focus has been restored.
+  document.addEventListener('click', e=>{
+    if(e.defaultPrevented || modifiedClick(e))return;
+    const link=e.target.closest('dialog[open] a[href]');
+    if(!link)return;
+    const url=new URL(link.href,location.href);
+    if(url.origin!==location.origin || url.pathname.replace(/\/$/,'')!==location.pathname.replace(/\/$/,'') || !['#demo-form','#contatti'].includes(url.hash))return;
+    const target=document.getElementById(url.hash.slice(1)), modal=link.closest('dialog');
+    if(!target||!modal)return;
+    e.preventDefault();
+    modal.addEventListener('close', ()=>{
+      target.tabIndex=-1;
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'start'});
+    },{once:true});
+    modal.close();
+  });
+
   const detailDialog = document.querySelector("[data-detail-dialog]");
   if (!detailDialog) return;
   const detailBody = detailDialog.querySelector("[data-detail-dialog-body]");
   const detailTitle = document.getElementById(detailDialog.getAttribute("aria-labelledby"));
   const openDetail = prepareDialog(detailDialog);
   if (!detailBody || !detailTitle || !openDetail) return;
-  detailDialog.addEventListener('click',e=>{
-    const a=e.target.closest('a[href="#demo-form"]');
-    const t=document.getElementById('demo-form');
-    if(!a||!t||modifiedClick(e))return;
-    e.preventDefault();
-    detailDialog.addEventListener('close',()=>{t.tabIndex=-1;t.focus({preventScroll:true});t.scrollIntoView({block:'start'});},{once:true});
-    detailDialog.close();
-  });
   document.querySelectorAll("details[data-card-detail]").forEach(function (fallback) {
     const trigger = fallback.querySelector("summary[data-detail-trigger]");
     const content = fallback.querySelector("[data-detail-content]");
