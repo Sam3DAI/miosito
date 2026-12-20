@@ -60,7 +60,7 @@
       ready = false;
       host.dataset.state = 'loading';
       host.setAttribute('aria-busy', 'true');
-      status.textContent = 'Caricamento del configuratore e del primo modello…';
+      status.textContent = 'Caricamento…';
       start.disabled = true;
       stage.replaceChildren(frame);
       stage.hidden = false;
@@ -213,7 +213,7 @@
         if (!ready) {
           clearTimeout(timeout); timeout = setTimeout(fail,45000);
           frame.contentWindow?.postMessage({type:'solvex-wd48-start'}, location.origin);
-          status.textContent = 'Caricamento del configuratore e del primo modello…';
+          status.textContent = 'Caricamento…';
         } else status.textContent = host.dataset.expanded === 'fallback' ? 'Vista estesa nella pagina: lo schermo intero non è disponibile.' : '';
       } else if (host.dataset.state !== 'error') status.textContent = '';
       control();

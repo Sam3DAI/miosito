@@ -30,20 +30,23 @@
 .wd46-embed__controls .sx-link{display:inline-flex;align-items:center;gap:.45rem}
 .wd46-embed__note{text-align:right}
 .wd46-embed{scroll-margin-top:calc(var(--sx-header-height) + 6px);overflow-anchor:none}
-.wd46-embed[data-state="ready"] .wd46-embed__controls{padding:.25rem 1.15rem}
+.wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__controls{padding:.25rem 1.15rem}
+.wd46-embed[data-state="loading"] :is([data-wd46-start],.wd46-embed__note){display:none}
+.wd46-embed[data-state="loading"] .wd46-embed__status{flex:1 1 4rem;text-align:right}
 /* Reserve space for the actual toolbar, even when it wraps or text is enlarged. */
 .wd46-embed:is([data-state="loading"],[data-state="ready"])[data-available="true"]:not(:fullscreen):not([data-expanded="fallback"]){
  display:grid;grid-template-rows:auto minmax(0,1fr);
- height:clamp(450px,calc(100svh - var(--sx-header-height) - 14px),896px);
+ /* Keep the actions above the fixed privacy button and hosting badge. */
+ height:clamp(422px,calc(100svh - var(--sx-header-height) - 74px - env(safe-area-inset-bottom,0px)),896px);
 }
 .wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__stage{min-height:0}
 .wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__stage iframe{height:100%;min-height:0}
 @media(min-width:595px) and (max-height:560px){
  .wd46-embed:is([data-state="loading"],[data-state="ready"])[data-available="true"]:not(:fullscreen):not([data-expanded="fallback"]){
-  height:max(250px,calc(100svh - var(--sx-header-height) - 14px));
+  height:max(216px,calc(100svh - var(--sx-header-height) - 74px));
  }
  .wd46-embed[data-state="ready"] .wd46-embed__note{display:none}
- .wd46-embed[data-state="ready"] .wd46-embed__controls{padding-block:0;justify-content:flex-end}
+ .wd46-embed:is([data-state="loading"],[data-state="ready"]) .wd46-embed__controls{padding-block:0;justify-content:flex-end}
 }
 @media(max-width:760px){
  .wd46-embed__controls{gap:.9rem;align-items:center;justify-content:center;padding:1.2rem .7rem}

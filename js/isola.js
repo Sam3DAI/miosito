@@ -4,7 +4,8 @@
   if (!root) return;
   const by = id => document.getElementById('sx-'+id);
   const get = name => root.querySelector('input[name="sx-'+name+'"]:checked').value;
-  const euro = value => new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',maximumFractionDigits:2,minimumFractionDigits:0}).format(value);
+  const amounts = new Intl.NumberFormat('it-IT',{style:'currency',currency:'EUR',useGrouping:'always',maximumFractionDigits:2,minimumFractionDigits:0});
+  const euro = value => amounts.format(value);
   let current = '';
   function setView(code, alt) {
     if(code === current) return;
